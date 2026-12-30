@@ -27,7 +27,7 @@ function getSteps({ drink, choices }) {
   return steps
 }
 
-export default function Making({ item, onDone }) {
+export default function Making({ item, number, total, onDone }) {
   const canvas = useRef(null)
   const [steps] = useState(() => getSteps(item))
   const [current, setCurrent] = useState(0)
@@ -58,6 +58,13 @@ export default function Making({ item, onDone }) {
   return (
     <main className="making" style={{ background: item.drink.color }}>
       <canvas ref={canvas} />
+      <p className="making-name">
+        <strong>
+          {item.quantity > 1 && `${item.quantity} `}
+          {item.drink.name}
+        </strong>
+        {total > 1 && `Drink ${number} of ${total}`}
+      </p>
       <button className="skip" onClick={onDone}>
         Skip
       </button>

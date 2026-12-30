@@ -7,12 +7,58 @@
   background: var(--latte) url('../assets/milk-pattern.svg') center top / cover;
 }
 
-.ready > img {
+.tray {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
   min-height: 0;
-  padding: 36px 0 26px;
-  object-fit: contain;
+  padding: 30px 20px 22px;
   animation: land 0.7s ease-out;
+}
+
+.tray-cups {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.tray-cups img {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.tray-pastries {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.tray-pastries img {
+  flex: 0 1 150px;
+  min-width: 0;
+  margin-top: -40px;
+}
+
+.one-row {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.one-row div {
+  display: contents;
+}
+
+.one-row .tray-pastries img {
+  margin: 0 -8px -12px;
 }
 
 @keyframes land {

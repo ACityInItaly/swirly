@@ -12,13 +12,14 @@ export default function App() {
   const [drink, setDrink] = useState(menu[0])
   const [bag, setBag] = useState([])
   const [pastryCount, setPastryCount] = useState({})
+  const [making, setMaking] = useState(0)
   const [orderNumber, setOrderNumber] = useState(24)
 
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
   if (screen === 'welcome' || screen === 'ready') edge = 'var(--latte)'
   if (screen === 'customise') edge = drink.color
-  if (screen === 'making') edge = bag[0].drink.color
+  if (screen === 'making') edge = bag[making].drink.color
 
   useEffect(() => {
     document.body.style.setProperty('--edge', edge)
@@ -58,6 +59,16 @@ export default function App() {
     go('bag')
   }
 
+    function placeOrder() {
+    setMaking(0)
+    go(bag.length > 0 ? 'making' : 'ready')
+  }
+
+  function nextDrink() {
+    if (making + 1 < bag.length) setMaking(making + 1)
+    else go('ready')
+  }
+
   function finishOrder() {
     setBag([])
     setPastryCount({})
@@ -81,17 +92,32 @@ export default function App() {
         changeDrink={changeDrink}
         changePastry={changePastry}
         onBack={() => go('home')}
-        onOrder={() => go('making')}
+        onOrder={placeOrder}
       />
     )
   }
 
-  if (screen === 'making') {
-    return <Making item={bag[0]} onDone={() => go('ready')} />
+    if (screen === 'making') {
+    return (
+      <Making
+        key={making}
+        item={bag[making]}
+        number={making + 1}
+        total={bag.length}
+        onDone={nextDrink}
+      />
+    )
   }
 
   if (screen === 'ready') {
-    return <Ready drink={bag[0].drink} orderNumber={orderNumber} onDone={finishOrder} />
+      return (
+      <Ready
+        bag={bag}
+        pastryCount={pastryCount}
+        orderNumber={orderNumber}
+        onDone={finishOrder}
+      />
+    )
   }
 
   return (
