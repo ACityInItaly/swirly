@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { menu } from './data/menu'
 import Home from './screens/Home'
 import Customise from './screens/Customise'
@@ -13,6 +13,16 @@ export default function App() {
   const [bag, setBag] = useState([])
   const [hasPastry, setHasPastry] = useState(false)
   const [orderNumber, setOrderNumber] = useState(24)
+
+    // The strip behind the phone's clock takes the colour of the screen under it
+  let edge = 'var(--milk)'
+  if (screen === 'welcome' || screen === 'ready') edge = 'var(--latte)'
+  if (screen === 'customise') edge = drink.color
+  if (screen === 'making') edge = bag[0].drink.color
+
+  useEffect(() => {
+    document.body.style.setProperty('--edge', edge)
+  }, [edge])
 
   function go(name) {
     setScreen(name)
