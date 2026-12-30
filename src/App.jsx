@@ -11,11 +11,10 @@ export default function App() {
   const [screen, setScreen] = useState('welcome')
   const [drink, setDrink] = useState(menu[0])
   const [bag, setBag] = useState([])
-  const [hasPastry, setHasPastry] = useState(false)
   const [pastryCount, setPastryCount] = useState({})
   const [orderNumber, setOrderNumber] = useState(24)
 
-    // The strip behind the phone's clock takes the colour of the screen under it
+  // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
   if (screen === 'welcome' || screen === 'ready') edge = 'var(--latte)'
   if (screen === 'customise') edge = drink.color
@@ -35,19 +34,33 @@ export default function App() {
     go('customise')
   }
 
-  function addToBag(choices) {
-    setBag([...bag, { id: Date.now(), drink, choices, quantity: 1 }])
-    go('bag')
+  function changeDrink(id, amount) {
+    const updated = bag.map((item) =>
+      item.id === id ? { ...item, quantity: item.quantity + amount } : item,
+    )
+    setBag(updated.filter((item) => item.quantity > 0))
   }
-  
+
   function changePastry(name, amount) {
     const count = pastryCount[name] ?? 0
     setPastryCount({ ...pastryCount, [name]: count + amount })
   }
 
+  function addToBag(choices, quantity) {
+    // The same drink made the same way goes on the same line
+    const same = bag.find(
+      (item) =>
+        item.drink === drink && JSON.stringify(item.choices) === JSON.stringify(choices),
+    )
+
+    if (same) changeDrink(same.id, quantity)
+    else setBag([...bag, { id: Date.now(), drink, choices, quantity }])
+    go('bag')
+  }
+
   function finishOrder() {
     setBag([])
-    setHasPastry(false)
+    setPastryCount({})
     setOrderNumber(orderNumber + 1)
     go('home')
   }
@@ -64,9 +77,9 @@ export default function App() {
     return (
       <Bag
         bag={bag}
-        setBag={setBag}
-        hasPastry={hasPastry}
-        setHasPastry={setHasPastry}
+        pastryCount={pastryCount}
+        changeDrink={changeDrink}
+        changePastry={changePastry}
         onBack={() => go('home')}
         onOrder={() => go('making')}
       />
@@ -81,8 +94,9 @@ export default function App() {
     return <Ready drink={bag[0].drink} orderNumber={orderNumber} onDone={finishOrder} />
   }
 
-    return (
+  return (
     <Home
+      bag={bag}
       pastryCount={pastryCount}
       changePastry={changePastry}
       onOpenDrink={openDrink}

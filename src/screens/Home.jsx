@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { menu } from '../data/menu'
 import { pastries } from '../data/pastries'
-import { naira } from '../data/prices'
+import { bagTotal, naira } from '../data/prices'
 import Choice from '../components/Choice'
 import Quantity from '../components/Quantity'
 import logo from '../assets/logo.svg'
 import bagIcon from '../assets/bag.svg'
 import './Home.css'
 
-export default function Home({ pastryCount, changePastry, onOpenDrink, onOpenBag }) {
-  const [filter, setFilter] = useState('All')
+export default function Home({ bag, pastryCount, changePastry, onOpenDrink, onOpenBag }) {
 
+  const [filter, setFilter] = useState('All')
   const favourite = menu[0]
+  const { total, count } = bagTotal(bag, pastryCount)
   const drinks = menu.slice(1).filter((drink) => filter === 'All' || drink.type === filter)
 
   return (
@@ -81,6 +82,15 @@ export default function Home({ pastryCount, changePastry, onOpenDrink, onOpenBag
           </button>
         ))}
       </div>
+
+      {count > 0 && (
+        <div className="bottom-bar">
+          <button className="main-button row" onClick={onOpenBag}>
+            <span>View bag ({count})</span>
+            <span>{naira(total)}</span>
+          </button>
+        </div>
+      )}
     </main>
   )
 }

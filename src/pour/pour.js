@@ -575,7 +575,11 @@ export function createCup(canvas, { drink, choices, empty = false }) {
       await during(0.75, (t) => { now.lid = t }); await during(0.25, () => {}); await during(1, (t) => { now.stick = t * t * (3 - 2 * t) }); await during(0.8, () => {})
     },
 
-    stop() { alive = false; cancelAnimationFrame(timer); jobs.clear() },
+    stop() {
+      alive = false; cancelAnimationFrame(timer); jobs.clear()
+      // once the glass has left the page, hand its memory back to the phone
+      setTimeout(() => { if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext() })
+    },
     test: { now, step, paintPicture, during, showFinished }, // only used to check frames
   }
 }

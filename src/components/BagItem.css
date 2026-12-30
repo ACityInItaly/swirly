@@ -1,0 +1,27 @@
+.bag-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bag-item > img {
+  width: 100px;
+  border-radius: 22px;
+}
+
+.bag-item > div {
+  flex: 1;
+}
+
+.bag-item h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.bag-item p {
+  font-size: 14px;
+}
+
+.bag-item .row {
+  margin-top: 8px;
+}

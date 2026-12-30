@@ -15,40 +15,11 @@
   font-size: 32px;
 }
 
-.bag-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.bag-item > img {
-  width: 100px;
-  border-radius: 22px;
-}
-
-.bag-item > div {
-  flex: 1;
-}
-
-.bag-item h2 {
-  font-size: 20px;
-  font-weight: 500;
-}
-
-.bag-item p,
-.pastry p {
-  font-size: 14px;
-}
-
-.quantity {
-  margin-left: -14px;
-  font-weight: 700;
-}
-
-.quantity button {
-  width: 44px;
-  height: 44px;
-  font-size: 24px;
+.add-more {
+  min-height: 52px;
+  border: 2px dashed var(--latte);
+  border-radius: 26px;
+  font-weight: 600;
 }
 
 .pastry {
@@ -62,6 +33,10 @@
 
 .pastry img {
   width: 74px;
+}
+
+.pastry p {
+  font-size: 14px;
 }
 
 .pastry div {

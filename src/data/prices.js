@@ -1,3 +1,5 @@
+import { pastries } from './pastries'
+
 // What each choice adds to the price. Anything not listed is free.
 const extras = {
   Small: -1500,
@@ -9,8 +11,6 @@ const extras = {
   Caramel: 1000,
   Chocolate: 1000,
 }
-
-export const pastryPrice = 5000
 
 function addUp(choices) {
   let sum = 0
@@ -25,20 +25,29 @@ export function drinkPrice(drink, choices) {
   return drink.price + addUp(choices) - addUp(drink.usual)
 }
 
-export function bagTotal(bag, hasPastry) {
+// Adds up the whole bag. Any pastry takes 20% off the most expensive drink.
+export function bagTotal(bag, pastryCount) {
   let total = 0
+  let count = 0
   let highest = 0
+  let hasPastry = false
 
   for (const item of bag) {
     const price = drinkPrice(item.drink, item.choices)
     total += price * item.quantity
+    count += item.quantity
     highest = Math.max(highest, price)
   }
 
-  const discount = hasPastry ? highest * 0.2 : 0
-  if (hasPastry) total += pastryPrice - discount
+  for (const pastry of pastries) {
+    const quantity = pastryCount[pastry.name] ?? 0
+    total += pastry.price * quantity
+    count += quantity
+    if (quantity > 0) hasPastry = true
+  }
 
-  return { total, discount }
+  const discount = hasPastry ? highest * 0.2 : 0
+  return { total: total - discount, discount, count }
 }
 
 export function naira(amount) {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createCup } from '../pour/pour'
 import { drinkPrice, naira } from '../data/prices'
 import Choice from '../components/Choice'
+import Quantity from '../components/Quantity'
 import back from '../assets/back.svg'
 import './Customise.css'
 
@@ -15,7 +16,8 @@ const groups = [
 
 export default function Customise({ drink, onBack, onAdd }) {
   const [choices, setChoices] = useState(drink.usual)
-    const canvas = useRef(null)
+  const [quantity, setQuantity] = useState(1)
+  const canvas = useRef(null)
   const cup = useRef(null)
 
   useEffect(() => {
@@ -53,10 +55,14 @@ export default function Customise({ drink, onBack, onAdd }) {
         ))}
       </div>
 
-      <div className="bottom-bar">
-        <button className="main-button row" onClick={() => onAdd(choices)}>
+      <div className="bottom-bar how-many">
+        <Quantity
+          value={quantity}
+          onChange={(amount) => setQuantity(Math.max(1, quantity + amount))}
+        />
+        <button className="main-button row" onClick={() => onAdd(choices, quantity)}>
           <span>Add to bag</span>
-          <span>{naira(drinkPrice(drink, choices))}</span>
+          <span>{naira(drinkPrice(drink, choices) * quantity)}</span>
         </button>
       </div>
     </main>
