@@ -3,6 +3,7 @@ import { menu } from './data/menu'
 import Home from './screens/Home'
 import Customise from './screens/Customise'
 import Bag from './screens/Bag'
+import Making from './screens/Making'
 import Ready from './screens/Ready'
 import Welcome from './screens/Welcome'
 
@@ -51,9 +52,13 @@ export default function App() {
         hasPastry={hasPastry}
         setHasPastry={setHasPastry}
         onBack={() => go('home')}
-        onOrder={() => go('ready')}
+        onOrder={() => go('making')}
       />
     )
+  }
+
+  if (screen === 'making') {
+    return <Making item={bag[0]} onDone={() => go('ready')} />
   }
 
   if (screen === 'ready') {
