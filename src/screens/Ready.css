@@ -1,50 +1,56 @@
 .ready {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
   background: var(--latte) url('../assets/milk-pattern.svg') center top / cover;
 }
 
 .tray {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  width: 100%;
-  min-height: 0;
-  padding: 30px 20px 22px;
-  animation: land 0.7s ease-out;
+  height: max(54dvh, 370px);
+  padding: 16px 16px 14px;
 }
 
+/* Up to three cups across. If there are more, they start another row. */
 .tray-cups {
-  display: flex;
+  display: grid;
   flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(var(--across), minmax(0, 176px));
   justify-content: center;
   width: 100%;
+  min-height: 0;
+}
+
+.tray-cups div {
   min-height: 0;
 }
 
 .tray-cups img {
-  flex: 0 1 auto;
-  min-width: 0;
+  width: 100%;
   height: 100%;
   object-fit: contain;
   object-position: bottom;
+  animation: land 0.6s ease-out;
 }
 
-.tray-pastries {
+.tray-boxes {
   display: flex;
+  flex: none;
+  gap: 10px;
   justify-content: center;
   width: 100%;
+  margin-top: -12px;
 }
 
-.tray-pastries img {
-  flex: 0 1 200px;
+.tray-boxes img {
+  flex: 0 1 172px;
   min-width: 0;
-  margin-top: -24px;
+  object-fit: contain;
+  object-position: bottom;
+  animation: land 0.6s ease-out;
 }
 
 .one-row {
@@ -53,22 +59,30 @@
   justify-content: center;
 }
 
-.one-row div {
-  display: contents;
+.one-row .tray-cups {
+  grid-template-columns: 1fr;
+  height: 100%;
 }
 
-.one-row .tray-pastries img {
-  margin: 0 -8px -12px;
+.one-row .tray-boxes {
+  flex: 1;
+  margin: 0 0 6px;
+}
+
+/* Only pastries, so the box can be the star */
+.one-row .tray-boxes:only-child img {
+  flex-basis: 260px;
 }
 
 @keyframes land {
   from {
-    transform: translateY(-100%) rotate(-8deg);
+    opacity: 0;
+    transform: translateY(-40%) rotate(-6deg);
   }
 }
 
 .ready-panel {
-  width: 100%;
+  flex: 1;
   padding: 28px 24px 30px;
   border-radius: 32px 32px 0 0;
   background: var(--milk);

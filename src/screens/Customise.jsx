@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createCup } from '../pour/pour'
 import { isSafe } from '../data/allergens'
-import { groups, safeUsual, toggle } from '../data/options'
-import { drinkPrice, naira } from '../data/prices'
+import { canHaveArt, groups, safeUsual, toggle } from '../data/options'
+import { drinkPrice, itemPrice, naira } from '../data/prices'
+import ArtPicker from '../components/ArtPicker'
 import Choice from '../components/Choice'
 import Ingredient from '../components/Ingredient'
 import Quantity from '../components/Quantity'
@@ -11,7 +12,8 @@ import './Customise.css'
 
 const [sizeGroup, ...ingredientGroups] = groups
 
-export default function Customise({ drink, avoid, onBack, onAdd }) {
+// If it's a gift, `gift` says who it's for (that comes in lesson 21)
+export default function Customise({ drink, avoid, gift, onBack, onAdd }) {
   const isRecipe = drink.kind === 'recipe'
   const usual = safeUsual(drink, avoid)
 
@@ -22,6 +24,8 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
   const cup = useRef(null)
 
   const order = { ...usual, ...choices }
+  if (!canHaveArt(drink, order)) delete order.art
+
   const isDone = groups.every((group) => choices[group.name])
   const needsMilk = !choices.milk
 
@@ -58,10 +62,11 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
     return true
   }
 
-  // If an allergy changed the recipe, say what was swapped
+  // If an allergy changed the recipe, say what was swapped or left out
   function swappedFrom(name) {
-    const changed = !isSafe(drink.usual[name], avoid) && choices[name] === usual[name]
-    return changed ? drink.usual[name] : null
+    const unsafe = [drink.usual[name]].flat().filter((part) => !isSafe(part, avoid))
+    const isUntouched = String(choices[name]) === String(usual[name])
+    return isUntouched && unsafe.length > 0 ? unsafe.join(' or ') : null
   }
 
   return (
@@ -75,7 +80,7 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
 
       <div className="panel">
         <h1>{drink.name}</h1>
-        <p className="quiet">{drink.note}</p>
+        <p className="quiet">{gift ? `A gift for ${gift.to}` : drink.note}</p>
 
         <Choice
           title={sizeGroup.title}
@@ -95,6 +100,7 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
                 value={choices[group.name]}
                 avoid={avoid}
                 swappedFrom={swappedFrom(group.name)}
+                isGift={Boolean(gift)}
                 canRemove={canRemove(group.name)}
                 onChange={(option) => choose(group, option)}
               />
@@ -108,31 +114,33 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
               options={group.options}
               value={choices[group.name]}
               avoid={avoid}
-              disabled={needsMilk && ['syrup', 'topping'].includes(group.name)}
+              disabled={needsMilk && group.name === 'topping'}
               onChange={(option) => choose(group, option)}
             />
           ))
+        )}
+
+        {canHaveArt(drink, choices) && (
+          <ArtPicker value={choices.art} onChange={(art) => update({ ...choices, art })} />
         )}
       </div>
 
       <div className="bottom-bar how-many">
         {isDone ? (
           <>
-            <Quantity
-              value={quantity}
-              onChange={(amount) => setQuantity(Math.max(1, quantity + amount))}
-            />
+            {!gift && (
+              <Quantity
+                value={quantity}
+                onChange={(amount) => setQuantity(Math.max(1, quantity + amount))}
+              />
+            )}
             <button className="main-button row" onClick={() => onAdd(order, quantity)}>
-              <span>Add to bag</span>
-              <span>{naira(drinkPrice(drink, order) * quantity)}</span>
+              <span>{gift ? 'Add gift to bag' : 'Add to bag'}</span>
+              <span>{naira(itemPrice({ drink, choices: order, gift }) * quantity)}</span>
             </button>
           </>
         ) : (
-          <button
-            className="main-button row"
-            onClick={() => update(order)}
-            disabled={needsMilk}
-          >
+          <button className="main-button row" onClick={() => update(order)} disabled={needsMilk}>
             <span>{needsMilk ? 'Pick your milk first' : 'Finish it the usual way'}</span>
             <span>{naira(needsMilk ? drink.price : drinkPrice(drink, order))}</span>
           </button>

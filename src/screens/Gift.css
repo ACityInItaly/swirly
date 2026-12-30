@@ -1,0 +1,81 @@
+.gift {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 20px 130px;
+}
+
+.gift header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gift h1 {
+  font-size: 32px;
+}
+
+.gift h2 {
+  margin-top: 8px;
+  font-size: 22px;
+}
+
+.gift label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.gift input,
+.gift textarea {
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--oat);
+  color: inherit;
+  font: 500 17px/1.4 var(--text);
+  resize: none;
+}
+
+.gift-pick {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 132px;
+  text-align: left;
+  scroll-snap-align: start;
+}
+
+.gift-pick img {
+  width: 100%;
+  margin-bottom: 4px;
+  border: 4px solid var(--milk);
+  border-radius: 28px;
+}
+
+.gift-pick .gift-pastry {
+  padding-bottom: 20px;
+}
+
+.chosen-pick img {
+  border-color: var(--blue);
+}
+
+.gift-pick span {
+  font: 500 17px/1.15 var(--title);
+}
+
+.gift-pick strong {
+  font-size: 14px;
+}
+
+.gift-pick:disabled {
+  opacity: 0.4;
+}
+
+.gift .main-button:disabled {
+  opacity: 0.45;
+}

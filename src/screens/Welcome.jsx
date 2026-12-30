@@ -1,4 +1,5 @@
-import { cups } from '../data/cups'
+import latte from '../assets/cups/latte-and-love.webp'
+import matcha from '../assets/cups/matcha-and-meadow.webp'
 import bean from '../assets/bean.webp'
 import './Welcome.css'
 
@@ -12,8 +13,8 @@ export default function Welcome({ onStart }) {
       </h1>
 
       <div className="cups">
-        <img className="cup left" src={cups['Latte & Love'].image} alt="" />
-        <img className="cup right" src={cups['Iced matcha'].image} alt="" />
+        <img className="cup left" src={latte} alt="" />
+        <img className="cup right" src={matcha} alt="" />
         <img className="bean one" src={bean} alt="" />
         <img className="bean two" src={bean} alt="" />
         <img className="bean three" src={bean} alt="" />

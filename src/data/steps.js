@@ -1,3 +1,5 @@
+import { canHaveArt } from './options'
+
 // What each step looks like and says while the drink is being made.
 // "add" is the name the glass understands. "color" is the colour of the screen behind it.
 const coffee = {
@@ -59,7 +61,7 @@ const onTop = {
 
 // Turns one order into a list of steps, in the order a barista does them
 export function getSteps({ drink, choices }) {
-  const { size, strength, milk, syrup, topping } = choices
+  const { size, strength, milk, syrup, topping, art } = choices
   const isIced = drink.type === 'Iced'
   const steps = []
 
@@ -76,9 +78,10 @@ export function getSteps({ drink, choices }) {
     icon: 'bottle',
     color: '#f2cb8b',
     title: isIced ? `A little ${syrup.toLowerCase()} first` : `In goes the ${syrup.toLowerCase()}`,
-    note: isIced ? 'It sits at the bottom until you stir' : 'Then a slow stir to mix it in',
+    note: isIced ? 'It sits at the bottom until you stir' : 'Stirred into the coffee',
   }
 
+  // Over ice the syrup goes in first. In a hot drink it goes into the coffee, before the milk.
   if (isIced && syrup !== 'None') steps.push(addSyrup)
   if (isIced) {
     steps.push({
@@ -90,13 +93,14 @@ export function getSteps({ drink, choices }) {
     })
   }
 
-  if (strength !== 'None') {
-    steps.push({
-      note: `${shots[strength]}, straight into the cup`,
-      ...coffee[drink.base],
-      add: drink.base,
-    })
+  const addCoffee = {
+    note: `${shots[strength]}, straight into the cup`,
+    ...coffee[drink.base],
+    add: drink.base,
   }
+
+  if (strength !== 'None' && !drink.layered) steps.push(addCoffee)
+  if (!isIced && syrup !== 'None') steps.push(addSyrup)
 
   if (milk !== 'None') {
     steps.push({
@@ -116,7 +120,20 @@ export function getSteps({ drink, choices }) {
     })
   }
 
-  if (!isIced && syrup !== 'None') steps.push(addSyrup)
+  if (strength !== 'None' && drink.layered) {
+    steps.push({ ...addCoffee, note: 'Slowly, so it sits on top' })
+  }
+
+  if (art && canHaveArt(drink, choices)) {
+    steps.push({
+      add: 'Art',
+      icon: 'art',
+      color: '#f0c9c4',
+      title: Array.isArray(art) ? 'Pouring your drawing' : `Pouring a ${art.toLowerCase()}`,
+      note: 'Slow and steady',
+    })
+  }
+
   for (const name of topping) steps.push({ add: name, ...onTop[name] })
 
   steps.push({

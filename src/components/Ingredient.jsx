@@ -5,7 +5,16 @@ import Choice from './Choice'
 import './Ingredient.css'
 
 // One line in a recipe, with a way to change it or take it out
-export default function Ingredient({ drink, group, value, avoid, swappedFrom, canRemove, onChange }) {
+export default function Ingredient({
+  drink,
+  group,
+  value,
+  avoid,
+  swappedFrom,
+  isGift,
+  canRemove,
+  onChange,
+}) {
   const [isOpen, setIsOpen] = useState(false)
   const isOut = isNothing(value)
 
@@ -21,7 +30,10 @@ export default function Ingredient({ drink, group, value, avoid, swappedFrom, ca
         <div>
           <strong>{nameOf(drink, group.name, value)}</strong>
           {swappedFrom ? (
-            <small className="swapped">Instead of {swappedFrom.toLowerCase()}, to keep you safe</small>
+            <small className="swapped">
+              {group.many ? 'Without' : 'Instead of'} {swappedFrom.toLowerCase()}, to keep{' '}
+              {isGift ? 'them' : 'you'} safe
+            </small>
           ) : (
             hasText(value) && <small>{hasText(value)}</small>
           )}

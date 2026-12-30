@@ -3,6 +3,7 @@ import { hasText, isSafe } from '../data/allergens'
 import { menu } from '../data/menu'
 import { listIngredients, safeUsual } from '../data/options'
 import { pastries } from '../data/pastries'
+import { backdrop } from '../data/pictures'
 import { bagTotal, drinkPrice, naira } from '../data/prices'
 import Choice from '../components/Choice'
 import Quantity from '../components/Quantity'
@@ -20,12 +21,10 @@ function DrinkGrid({ drinks, avoid, onOpenDrink }) {
     <div className="menu">
       {drinks.map((drink) => (
         <button key={drink.name} className="card" onClick={() => onOpenDrink(drink)}>
-          <img src={drink.image} alt="" style={{ background: drink.color }} />
+          <img src={drink.image} alt="" style={backdrop(drink)} />
           <span className="card-name">{drink.name}</span>
           <span className="card-note">
-            {drink.kind === 'recipe'
-              ? listIngredients(drink, safeUsual(drink, avoid))
-              : drink.note}
+            {drink.kind === 'recipe' ? listIngredients(drink, safeUsual(drink, avoid)) : drink.note}
           </span>
           <strong>{naira(startingPrice(drink, avoid))}</strong>
         </button>
@@ -42,6 +41,7 @@ export default function Home({
   onOpenDrink,
   onOpenBag,
   onEditAllergies,
+  onGift,
 }) {
   const [filter, setFilter] = useState('All')
 
@@ -71,7 +71,9 @@ export default function Home({
       </header>
 
       <button className="avoiding row" onClick={onEditAllergies}>
-        <span>{avoid.length > 0 ? `Avoiding ${avoid.join(', ').toLowerCase()}` : 'No allergies'}</span>
+        <span>
+          {avoid.length > 0 ? `Avoiding ${avoid.join(', ').toLowerCase()}` : 'No allergies'}
+        </span>
         <strong>Change</strong>
       </button>
 
@@ -83,9 +85,23 @@ export default function Home({
       </button>
 
       <div className="offer">
-        <img src={pastries[0].image} alt="" />
-        <p>20% off your favourite brew when you get a pastry today</p>
+        <img className="banner-cup" src={favourite.image} alt="" />
+        <img className="offer-pastry" src={pastries[0].image} alt="" />
+        <p>
+          <strong>20% off</strong>
+          your favourite brew when you get a pastry today
+        </p>
       </div>
+
+      {/* This shows up in lesson 21, once App knows what to do with it */}
+      {onGift && (
+        <button className="gift-banner" onClick={onGift}>
+          <img className="banner-cup" src={favourite.image} alt="" />
+          <span>
+            <strong>Gift someone</strong>a drink with their name on it, and a pastry
+          </span>
+        </button>
+      )}
 
       <h2>Pastries</h2>
       <div className="shelf">
@@ -94,7 +110,7 @@ export default function Home({
             key={pastry.name}
             className={isSafe(pastry.name, avoid) ? 'pastry-card' : 'pastry-card blocked'}
           >
-            <div className="tile" style={{ background: pastry.color }}>
+            <div className="tile" style={backdrop(pastry)}>
               <img src={pastry.image} alt="" />
               {!isSafe(pastry.name, avoid) && <span className="has">{hasText(pastry.name)}</span>}
               {isSafe(pastry.name, avoid) && pastryCount[pastry.name] > 0 && (
@@ -126,7 +142,7 @@ export default function Home({
 
       <div className="section">
         <h3>Swirly recipes</h3>
-        <p className="quiet">Ready-made. Change or remove anything you like.</p>
+        <p className="quiet">Our own. Change or remove anything you like.</p>
       </div>
       <DrinkGrid drinks={recipes} avoid={avoid} onOpenDrink={onOpenDrink} />
 

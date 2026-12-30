@@ -1,15 +1,19 @@
 // pour.js: draws a glass and pours real-looking liquid into it.
 //
-//   const cup = createCup(canvas, { drink, choices })               a finished drink
+//   const cup = createCup(canvas, { drink, choices })               the customise screen
 //   cup.change(newChoices)                                          pours whatever changed
 //
-//   const cup = createCup(canvas, { drink, choices, empty: true })  an empty glass
+//   const cup = createCup(canvas, { drink, choices, label, empty: true })   the making screen
 //   await cup.add('Chocolate')     brings in the right tool, pours, then carries on
+//   await cup.add('Art')           pours the design in choices.art on top
 //   await cup.finish('#3a1a0f')    the lid drops on and the sticker is pressed on
 //   await cup.wait(1)              waits one second
 //   cup.pause() and cup.play()     freeze everything, then carry on from the same place
 //
 //   cup.stop()                     call this when the screen closes
+//
+//   const picture = await takePicture({ drink, choices, label })    a photo of the finished drink
+//   add open: true to leave the lid off, so the art and toppings show
 //
 // How it works: two small fluid simulations run on the graphics chip. One is the glass seen
 // from the front, one is the surface seen from above. Their colours are then painted onto
@@ -21,22 +25,12 @@ import icePicture from './ice.webp'
 import lidPicture from './lid.webp'
 import toppingPicture from './toppings.webp'
 import whichPicture from './which.png'
-import latteSticker from './stickers/latte-and-love.webp'
-import icedLatteSticker from './stickers/iced-latte.webp'
-import mochaSticker from './stickers/mocha.webp'
-import caramelSticker from './stickers/iced-caramel.webp'
-import cappuccinoSticker from './stickers/cappuccino.webp'
-import matchaSticker from './stickers/iced-matcha.webp'
-import americanoSticker from './stickers/americano.webp'
-import coldBrewSticker from './stickers/cold-brew.webp'
+import { linesOf } from './art'
 
 // every picture in the tools folder, by name: { './tools/milk.webp': '/the/address.webp' }
 const toolPictures = import.meta.glob('./tools/*.webp', { eager: true, import: 'default' })
 
-const stickers = {
-  'Latte & Love': latteSticker, 'Iced latte': icedLatteSticker, Mocha: mochaSticker, 'Iced caramel': caramelSticker,
-  Cappuccino: cappuccinoSticker, 'Iced matcha': matchaSticker, Americano: americanoSticker, 'Cold brew': coldBrewSticker,
-}
+const stickerPictures = import.meta.glob('./stickers/*.webp', { eager: true, import: 'default' })
 
 // absorb: how much red, green and blue it swallows. scatter: how cloudy it is.
 const liquids = {
@@ -271,7 +265,13 @@ void main() {
   // ice
   for (int i = 0; i < 6; i++) if (cubes[i].x > .5) {
     vec2 at = vec2(float(i % 3), float(i / 3)), q = (f - vec2(cubes[i].z, cubes[i].w - cubes[i].y)) / vec2(.32, .256);
-    if (q.x > .01 && q.x < .99 && q.y > .01 && q.y < .99) { vec4 c = texture(ICE, (at + q) / vec2(3, 2)); if (side) c *= i > 3 ? 0. : .88; else if (top && i < 4) c *= .5; if (side || top) c.rgb = out_(dark * c.a + clear * lin(c.rgb / max(c.a, .01))) * c.a; col = over(c, col); }
+    if (q.x > .01 && q.x < .99 && q.y > .01 && q.y < .99) {
+      vec4 c = texture(ICE, (at + q) / vec2(3, 2)); float shape = dot(c.rgb / max(c.a, .01), vec3(.34));
+      // under the drink, all you see is a faint change in the light. On top, the ice sits in the drink.
+      if (side) { if (i < 4) col.rgb *= mix(1., .86 + .30 * smoothstep(.45, 1., shape), c.a * .55); }
+      else if (top && i < 4) col.rgb *= mix(1., .92 + .14 * shape, c.a * .5);
+      else { if (top) { c *= 1. - .85 * smoothstep(.52, .80, q.y + .05 * sin(q.x * 9.)); c.rgb = out_(dark * c.a + clear * lin(c.rgb / max(c.a, .01))) * c.a; } col = over(c, col); }
+    }
   }
   // everything sitting on top: cream, marshmallows, curls, crumbs
   for (int i = 0; i < 7; i++) if (topped[i].w > 0.) {
@@ -306,7 +306,8 @@ void main() {
     if (d0 > 0.) {
       vec3 at = EYE + ray * (-b0 - sqrt(d0)) / qa; float a = atan(at.x, -at.y); vec2 q = vec2(a * .63 / 1.26 + .5, .5 - (at.z - .87) / 1.134); float p = stick * 1.14;
       if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) {
-        vec4 c = texture(STICKER, q); float light = .93 + .10 * cos(a + .8) - .10 * smoothstep(.5, 1.1, a), edge = texture(STICKER, q + vec2(.004, .005)).a - texture(STICKER, q - vec2(.004, .005)).a;
+        // pick the sharpness ourselves, because phones guess wrong along the sticker's edge
+        float fine = max(0., log2(1250. / frame.z)); vec4 c = textureLod(STICKER, q, fine); float light = .93 + .10 * cos(a + .8) - .10 * smoothstep(.5, 1.1, a), edge = textureLod(STICKER, q + vec2(.004, .005), fine).a - textureLod(STICKER, q - vec2(.004, .005), fine).a;
         c.rgb = c.rgb * (light + edge * .12) + c.a * vec3(1, .98, .95) * .13 * smoothstep(.20, .05, abs(a + .52 + at.z * .06));
         if (q.x > p) { float t = (q.x - p) / .12; c = t < 1. && p < 1.12 ? vec4(vec3(.74 + .26 * sin(t * 3.14159)), 1) * c.a : vec4(0); }
         col = over(c, col);
@@ -321,7 +322,7 @@ in vec4 a; uniform vec2 size; uniform float dot_; out float shade;
 void main() { gl_Position = vec4(a.xy * 2. - 1., 0, 1); gl_PointSize = max(a.z * dot_, 1.); shade = a.w; }`
 const speck = `#version 300 es
 precision highp float; in float shade; out vec4 o; uniform vec3 color; uniform float stamp;
-void main() { vec2 p = gl_PointCoord - .5; float a = smoothstep(.5, .3, length(p)); o = stamp > .5 ? vec4(0, 0, 0, a) : vec4(color * (.55 + .7 * shade), 1) * a; }`
+void main() { vec2 p = gl_PointCoord - .5; float a = smoothstep(.5, .3, length(p)); o = stamp > 1.5 ? vec4(0, a, 0, 0) : stamp > .5 ? vec4(0, 0, 0, a) : vec4(color * (.55 + .7 * shade), 1) * a; }`
 
 // a tool, turned around its spout
 const hold = `#version 300 es
@@ -335,14 +336,26 @@ const sizes = { Small: 0.85, Medium: 1, Large: 1.13 }
 const load = (src) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src })
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const toLinear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2)
-const slug = (name) => name.toLowerCase().replaceAll(' ', '-')
+const slug = (name) => name.toLowerCase().replace('&', 'and').replaceAll(' ', '-')
 const listOf = (topping) => (Array.isArray(topping) ? topping : topping && topping !== 'None' ? [topping] : [])
 const colorOf = (l) => l.absorb.map((a) => { const k = a / l.scatter; return 1 + k - Math.sqrt(k * k + 2 * k) })
 const bounce = (x) => (x < 0.6 ? (x / 0.6) ** 2 : 1 - 0.11 * Math.sin(((x - 0.6) / 0.4) * Math.PI) * (1.6 - x))
 // where each ice cube's picture sits (left, top)
 const icePlaces = [[0.1994, 0.6737], [0.4619, 0.5712], [0.2775, 0.462], [0.5212, 0.3612], [0.1963, 0.2253], [0.4233, 0.2195]]
 
-export function createCup(canvas, { drink, choices, empty = false }) {
+// the sticker, with the name of the drink or the person written on its ribbon
+async function makeSticker(drink, label) {
+  const image = await load(stickerPictures[`./stickers/${slug(drink.name)}.webp`] ?? Object.values(stickerPictures)[0])
+  const paper = document.createElement('canvas'), pen = paper.getContext('2d'), k = image.width / 1000
+  paper.width = image.width; paper.height = image.height; pen.drawImage(image, 0, 0)
+  await document.fonts?.load('600 60px Fredoka').catch(() => {})
+  pen.scale(k, k); pen.translate(500, 440); pen.rotate(-0.105); pen.fillStyle = '#fff'; pen.textAlign = 'center'; pen.textBaseline = 'middle'
+  let size = 74; do pen.font = `600 ${size}px Fredoka, sans-serif`; while (pen.measureText(label).width > 520 && --size > 24)
+  pen.fillText(label, 0, 232)
+  return paper
+}
+
+export function createCup(canvas, { drink, choices, label = drink.name, empty = false, photo = false }) {
   const iced = drink.type === 'Iced', foamy = drink.name === 'Cappuccino', base = drink.base, live = !empty
   const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
   const works = gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))
@@ -437,8 +450,8 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   const pictures = {}
   let alive = true, last = 0, timer = 0, frames = 0, pace = 0.016, sharpness = Math.min(2, window.devicePixelRatio || 1)
-  const ready = Promise.all(Object.entries({ GLASS: glassPicture, LIGHT: lightPicture, ICE: icePicture, STICKER: stickers[drink.name] ?? latteSticker, LID: lidPicture, PIECES: toppingPicture, WHICH: whichPicture }).map(async ([name, src]) => {
-    const image = await load(src), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t)
+  const ready = Promise.all(Object.entries({ GLASS: glassPicture, LIGHT: lightPicture, ICE: icePicture, STICKER: null, LID: lidPicture, PIECES: toppingPicture, WHICH: whichPicture }).map(async ([name, src]) => {
+    const image = src ? await load(src) : await makeSticker(drink, label), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, name !== 'LIGHT' && name !== 'WHICH'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, name === 'WHICH' ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, name === 'WHICH' ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
     if (name === 'STICKER') { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR) }
@@ -447,7 +460,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   // the tools this drink needs
   const tools = {}
-  const needed = live ? [] : [...(iced ? ['Ice', 'Ice empty'] : []), base, 'Milk', 'Water', choices.syrup, ...listOf(choices.topping)]
+  const needed = live || photo ? [] : [...(iced ? ['Ice', 'Ice empty'] : []), base, 'Milk', 'Water', choices.syrup, ...listOf(choices.topping)]
   const toolsReady = Promise.all(needed.map(async (name) => {
     const src = toolPictures[`./tools/${slug(name ?? '')}.webp`]; if (!src) return
     const image = await load(src), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
@@ -462,7 +475,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     now.busy += ((now.flow ? 1 : 0) - now.busy) * Math.min(1, dt * 6)
     now.calm = now.flow || now.stir || now.blend || jobs.size || now.dust ? 0 : now.calm + dt
     // the liquid only swirls for a few seconds after something is poured, stirred or taken out
-    now.still = now.flow || now.stir || now.blend || now.mixTop || now.wipe || now.rise ? 0 : now.still + dt
+    now.still = now.flow || now.topFlow || now.stir || now.blend || now.mixTop || now.wipe || now.rise ? 0 : now.still + dt
     if (now.level > FLOOR + 0.004 && now.still < 3.5) { fluid(front, dt); fluid(surface, dt) }
     now.level += now.rise * dt
     const d = now.dust
@@ -470,12 +483,12 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   }
 
   function paintPicture() {
-    const scale = sharpness, w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale)
+    const scale = sharpness, w = photo ? canvas.width : Math.round(canvas.clientWidth * scale), h = photo ? canvas.height : Math.round(canvas.clientHeight * scale)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     // the glass grows from its base, a little more in height than in width, like real cup sizes.
     // when it's being made, leave room above for the tools and below for the steps
-    const free = h - 276 * scale, room = live ? Math.min(w * 0.8, h * 0.68) : Math.min(w * 1.05, free / 1.72) * now.near, width = room * now.size ** 0.72, height = room * 1.25 * now.size
-    const frame = [(w - width) / 2, (live ? h * 0.09 : 196 * scale) - height * (live ? 0.02 : 0.06), width, height], s = now.stream
+    const free = h - 276 * scale, room = photo ? w * 1.1 : live ? Math.min(w * 0.8, h * 0.68) : Math.min(w * 1.05, free / 1.72) * now.near, width = room * now.size ** 0.72, height = room * 1.25 * now.size
+    const frame = [(w - width) / 2, (photo ? 0 : live ? h * 0.09 : 196 * scale) - height * (photo ? 0.012 : live ? 0.02 : 0.06), width, height], s = now.stream
     const lift = ((now.level - 1.5) * 0.92718) / 8.4 / 0.288
     pass(draw, null, {
       SIDE: front.d.a, TOP: surface.d.a, ...pictures, frame, screen: [w, h], L: now.level, foam: now.foam, T: now.T, busy: now.busy, stick: now.stick, lidOn: now.lid >= 0 ? 1 : 0, lidDrop: now.lid >= 0 ? (1 - bounce(now.lid)) * 0.75 : 0, lidColor: now.lidColor, dustColor: now.dustColor,
@@ -533,6 +546,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   // it comes in from the side, then tips
   async function bring(name) {
     if (!tools[name]) return
+    if (now.tool?.name === name) return
     const [turn, up] = tilts[name] ?? [0, 0], held = (now.tool = { name, x: 1.3, y: 0.3, turn, used: 0 }), near = now.near
     now.land = [0, 0]; now.spout = SPOUT + (hasCream() ? 0.25 : 0) // clear of the cream
     await during(up ? 1.05 : 0.7, (t) => {
@@ -551,7 +565,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   }
 
   /* ----- pouring ----- */
-  async function pour(name, { to, foam = now.foam } = {}) {
+  async function pour(name, { to, foam = now.foam, swirl = true } = {}) {
     const liquid = liquids[name], channel = milks.includes(name) ? 1 : name === 'Chocolate' ? 2 : liquid.weight > 2 ? 3 : 0
     const isMilk = channel === 1 && name !== 'Water', isSyrup = channel > 1, first = now.level < FLOOR + 0.01
     const from = now.level, end = to ?? from + liquid.rise, volume = end - foam - (from - now.foam), foamFrom = now.foam
@@ -569,9 +583,12 @@ export function createCup(canvas, { drink, choices, empty = false }) {
       if (foam > foamFrom && t > 0.45) now.foam = Math.min(foam, now.foam + ((foam - foamFrom) / (liquid.time * 0.55)) * dt)
       now.amounts[channel] += speed * dt; s.head = now.level
       const depth = Math.min(0.9, (now.level - now.foam - FLOOR) / BOX[1])
-      now.flow = isSyrup ? 14 : 13; now.blend = isMilk && !first ? (now.hot ? 0.55 + 1.3 * t : 0.16) : isSyrup && !first && !now.hot ? 1.1 : 0
+      now.flow = isSyrup ? 14 : 13; now.blend = isMilk && !first ? (now.hot ? 0.55 + 1.3 * t : layered ? 0 : 0.16) : isSyrup && !first && !now.hot ? 1.1 : 0
       now.jet = [0.5 + (isSyrup ? 0.05 : 0.02) * Math.sin(now.T * 5), depth * (isMilk ? 0.62 : isSyrup ? 0.55 : 0.5), isSyrup ? 0.03 : 0.062, isMilk ? 2.1 : isSyrup ? 1.7 : 1.3]
-      if (isMilk && foam) {
+      // a layered drink is poured gently over the ice, so each layer sits on the one below
+      if (layered && !first) now.jet = [0.5 + 0.3 * Math.sin(now.T * 1.9), Math.min(0.09, depth * 0.4), 0.16, 0.22]
+      if (isMilk && foam && !swirl) { now.topPaint = [0.75, 0, 0, 0]; now.topSize = 0.16; now.topFlow = 6 }
+      else if (isMilk && foam) {
         // latte art: draw a swirl from the middle outwards as the foam arrives
         const k = smooth(0.42, 0.98, t), turn = k * Math.PI * 4.7 + 0.6, far = k * (now.level * 0.106 + 0.4995) * 0.76
         now.land = [Math.cos(turn) * far, Math.sin(turn) * far * 0.95]; now.topPaint = [0, 1, 0, 0]; now.topSize = 0.05 + 0.02 * k; now.topFlow = t > 0.42 ? 34 : 0; now.spin = t > 0.42 ? 0.25 : 0
@@ -582,7 +599,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     })
     now.flow = 0; now.topFlow = 0; now.jet[3] = 0; now.mixTop = 0; now.spin = 0
     during(0.3, (t) => { s.tail = top + (now.level - top) * t * t; if (t >= 1 && now.stream === s) now.stream = null })
-    away()
+    if (swirl) away()
     if (isSyrup && !first && now.hot) {
       // stir it through
       await during(2.6, (t) => { now.stir = Math.sin(t * Math.PI) * 1.1; now.spin = Math.sin(t * Math.PI) * (now.foam ? 0.9 : 5); now.blend = t > 0.35 ? 2.2 * t : 0; now.mixTop = now.foam ? 0 : 1.6; now.topAverage = [0.5, 0, 0, 0] })
@@ -592,6 +609,37 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     } else if (isSyrup && !first) await during(1.6, (t) => { now.blend = 1.4 * (1 - t); now.mixTop = 1.5; now.topAverage = [0.5, 0, 0, 0] }).then(() => { now.blend = now.mixTop = 0 })
     else if (isMilk) await during(1.2, () => {})
     else await during(0.6, () => { if (!first && channel === 1) now.blend = 3 }).then(() => { now.blend = 0 })
+  }
+
+  // pours a design on top, line by line, with a thin stream of milk
+  const topWidth = () => (now.level * 0.106 + 0.4995) * 0.86
+  async function pourArt(lines) {
+    if (!live) await bring('Milk')
+    const R = topWidth(), top = live ? 5 : SPOUT, long = lines.reduce((sum, { path }) => sum + path.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0), 0), pace = Math.min(5.5, Math.max(1.8, long * 0.42)) / Math.max(long, 0.01)
+    // calm the surface first, so nothing smudges
+    for (const s of [surface.v.a, surface.v.b]) { gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT) }
+    const milk = liquids[made.milk] ?? liquids.Whole, s = { twin: 0, solid: 1, width: 0.018, color: colorOf(milk).map((c) => Math.min(0.9, c * 0.95)), tail: top, head: top, coil: 0 }
+    for (const { w, path } of lines) {
+      const steps = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), whole = Math.max(0.02, steps.reduce((a, b) => a + b, 0)), from = [...now.land], start = [path[0][0] * R, path[0][1] * R]
+      await during(0.16, (t) => { now.land = [from[0] + (start[0] - from[0]) * t, from[1] + (start[1] - from[1]) * t] })
+      s.tail = s.head = top; now.stream = s
+      await during(0.12, (t) => { s.head = top + (now.level - top) * t })
+      await during(Math.max(0.12, whole * pace), (t) => {
+        let left = t * whole, i = 0
+        while (i < steps.length - 1 && left > steps[i]) left -= steps[i++]
+        const k = steps[i] ? Math.min(1, left / steps[i]) : 0, a = path[i], b = path[i + 1] ?? a
+        now.land = [(a[0] + (b[0] - a[0]) * k) * R, (a[1] + (b[1] - a[1]) * k) * R]
+        s.head = now.level; now.topPaint = [0, 1, 0, 0]; now.topSize = w * R * 0.92; now.topFlow = 70
+      })
+      now.topFlow = 0; now.stream = null
+    }
+    away(); await during(0.5, () => {})
+  }
+
+  // back to plain foam, ready for another design
+  async function erase() {
+    now.topAverage = [(liquids[base].crema ?? 0) * (made.strength === 'None' ? 0 : 0.85), 0, 0, 0]
+    await during(0.45, () => { now.mixTop = 9 }); now.mixTop = 0
   }
 
   async function ice() {
@@ -613,7 +661,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     const layer = high ? { name, cell: creamCells[name], show: 0, fall: 1 } : null
     if (high) now.on.push(layer)
     else { now.powders.push(name); if (second) now.dustColor2 = color; else { now.dustColor = color; now.dustMix = 0 } }
-    now.dust = { t: 0, grains: grainsFor(high ? 700 : 1300), color, high }
+    now.dust = { t: 0, grains: grainsFor(high ? 700 : special(made) ? 600 : 1300), color, high }
     await during(2.3, (t, dt) => {
       now.dust.t += dt
       if (layer) layer.show = smooth(0.15, 0.95, t)
@@ -664,11 +712,13 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   const baseRise = (c) => (liquids[base].rise > 1 ? 1.5 - FLOOR : liquids[base].rise * (strengths[c.strength] ?? 1) + (now.hot ? 0 : 0.12))
   const syrupRise = (c) => (liquids[c.syrup]?.rise ?? 0)
 
+  const special = (c) => c.art !== undefined && c.art !== 'Swirl', layered = Boolean(drink.layered && iced)
+
   // how much of everything a finished drink holds
   function recipe(c, without = []) {
     const has = (n) => !without.includes(n), syrup = has('syrup') ? syrupRise(c) : 0, coffee = has('strength') && c.strength && c.strength !== 'None' ? baseRise(c) : 0
     const milky = has('milk') && c.milk && base !== 'Cold brew', foam = milky && c.milk !== 'None' ? foamFor() : 0
-    const milk = milky ? full() - FLOOR - foam - coffee - (now.hot ? 0 : syrup) : 0, amounts = [coffee, milk, 0, 0]
+    const milk = milky ? full() - FLOOR - foam - coffee - syrup : 0, amounts = [coffee, milk, 0, 0]
     if (syrup) amounts[c.syrup === 'Chocolate' ? 2 : 3] = syrup
     return { amounts, foam, level: FLOOR + coffee + milk + syrup + foam }
   }
@@ -682,12 +732,17 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     const { amounts, foam, level } = recipe(c), R = level * 0.106 + 0.4995, L = (level - foam - FLOOR) / BOX[1], look = { dt: 0, T: 0, average: mean(), iced: now.hot ? 0 : 1, seed: drink.name.length * 1.7 }
     setLiquids(c); Object.assign(now, { amounts, foam, level }); look.average = mean()
     pass(run.still, front.d.a, { ...look, disc: 0, box: BOX, cell: [1 / 112, 1 / 160], L, skin: [0, 0, 0, R] })
-    pass(run.still, surface.d.a, { ...look, disc: 1, box: [DISC, DISC], cell: [1 / 112, 1 / 112], L: 1, skin: [(liquids[base].crema ?? 0) * (now.hot ? 0.95 : 0.5), foam ? 1 : 0, 0, R] })
+    pass(run.still, surface.d.a, { ...look, disc: 1, box: [DISC, DISC], cell: [1 / 112, 1 / 112], L: 1, skin: [(liquids[base].crema ?? 0) * (now.hot ? 0.95 : 0.5), foam && !special(c) ? 1 : 0, 0, R] })
+    if (foam && special(c)) {
+      const wide = topWidth(), spots = []
+      for (const { w, path } of linesOf(c.art)) for (let i = 1; i < path.length; i++) { const [a, b] = [path[i - 1], path[i]], count = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02) || 1; for (let n = 0; n <= count; n++) spots.push(((a[0] + ((b[0] - a[0]) * n) / count) * wide) / DISC + 0.5, ((a[1] + ((b[1] - a[1]) * n) / count) * wide) / DISC + 0.5, w, 1) }
+      sprinkle(spots, surface.d.a, (wide / DISC) * 448 * 2.5, [0, 0, 0], 2)
+    }
     if (!now.hot) now.cubes = now.cubes.map(() => 1)
     const names = listOf(c.topping), high = names.includes(CREAM)
     now.on = names.filter((name) => high || cells[name]).map((name) => ({ name, cell: name === CREAM || !high ? cells[name] : creamCells[name], show: 1, fall: 1 }))
     now.powders = high ? [] : names.filter((name) => powders[name])
-    if (now.powders.length) { [now.dustColor, now.dustColor2 = now.dustColor2] = now.powders.map((name) => toLinear(powders[name])); now.dustMix = now.powders.length > 1 ? 0.5 : 0; sprinkle(grainsFor(1300).flatMap((g) => [g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1]), surface.d.a, 3.3, [0, 0, 0], 1) }
+    if (now.powders.length) { [now.dustColor, now.dustColor2 = now.dustColor2] = now.powders.map((name) => toLinear(powders[name])); now.dustMix = now.powders.length > 1 ? 0.5 : 0; sprinkle(grainsFor(special(c) ? 600 : 1300).flatMap((g) => [g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1]), surface.d.a, 3.3, [0, 0, 0], 1) }
   }
 
   // take something back out: the level drops and the colour settles
@@ -703,16 +758,22 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   function add(name) {
     if (name === 'Ice') return ice()
     if (powders[name] || cells[name]) return putOn(name)
-    if (milks.includes(name)) return pour(name, { to: name === 'Water' ? full() : full(), foam: name === 'Water' ? 0 : foamFor() })
-    if (name === base) return pour(name, { to: now.level + baseRise(made) })
+    if (name === 'Art') return pourArt(linesOf(made.art))
+    if (milks.includes(name)) return pour(name, { to: full() - (layered && made.strength !== 'None' ? baseRise({ ...wanted, ...made }) : 0), foam: name === 'Water' ? 0 : foamFor(), swirl: !(now.hot && name !== 'Water' && special(made)) })
+    if (name === base) return pour(name, { to: layered ? full() : now.level + baseRise(made) })
     return pour(name)
   }
 
   // `made` is what is in the glass, `wanted` is what has been picked. The cream always goes on first.
-  const tidy = (c) => (c.topping === undefined ? { ...c } : { ...c, topping: listOf(c.topping).toSorted((a, b) => (b === CREAM) - (a === CREAM)) })
+  const tidy = (c) => {
+    const neat = { ...c }
+    if (c.topping !== undefined) neat.topping = listOf(c.topping).toSorted((a, b) => (b === CREAM) - (a === CREAM))
+    if (iced || !c.milk || c.milk === 'None') delete neat.art // art needs hot milk foam
+    return neat
+  }
   let made = tidy(choices), wanted = { ...made }, working = false, current = null
-  const differs = (key) => String(wanted[key] ?? '') !== String(made[key] ?? '')
-  const order = ['strength', 'milk', 'syrup', 'topping'], waiting = () => order.find(differs)
+  const text = (value) => (value === undefined || value.length === 0 ? '' : JSON.stringify(value)), differs = (key) => text(wanted[key]) !== text(made[key])
+  const order = layered ? ['syrup', 'milk', 'strength', 'topping'] : iced ? ['syrup', 'strength', 'milk', 'topping'] : ['strength', 'syrup', 'milk', 'art', 'topping'], waiting = () => order.find(differs)
 
   const clearTop = () => takeOff([...now.on.map((p) => p.name), ...now.powders]).then(() => { if (made.topping) made.topping = [] })
 
@@ -720,16 +781,22 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   async function make(what) {
     const before = { ...made }, option = wanted[what], again = before[what] !== undefined
     made[what] = option; current = what
+    if (!now.hot && !now.cubes[0] && what !== 'syrup') await ice()
     if (what === 'strength') {
       if (again) { await clearTop(); await undo(before, ['milk', 'strength']); if (made.milk) made.milk = undefined }
-      if (!now.hot && !now.cubes[0]) await ice()
       setLiquids(made); if (option !== 'None') await add(base)
     }
     if (what === 'milk') {
-      if (again) { await clearTop(); await undo(before, ['milk']) }
-      setLiquids(made); if (option !== 'None') await add(option); else if (base !== 'Cold brew') await add('Water')
+      if (again) { await clearTop(); await undo(before, layered ? ['milk', 'strength'] : ['milk']); if (layered) made.strength = undefined }
+      made.art = wanted.art; setLiquids(made)
+      if (option !== 'None') { await add(option); if (now.hot && special(made)) await pourArt(linesOf(made.art)) } else if (base !== 'Cold brew') await add('Water')
     }
-    if (what === 'syrup') { if (again && before.syrup !== 'None') await undo(before, ['syrup'], 0.45); setLiquids(made); if (option !== 'None') await add(option) }
+    if (what === 'syrup') {
+      if (again && before.syrup !== 'None') await undo(before, ['syrup'], 0.45)
+      setLiquids(made); if (option !== 'None') await add(option)
+      if (now.foam && option !== 'None') { await clearTop(); await erase(); await pourArt(linesOf(made.art)) }
+    }
+    if (what === 'art') { await clearTop(); await erase(); await pourArt(linesOf(option)) }
     if (what === 'topping') {
       // cream goes under everything, so if it comes or goes, the rest comes off and back on
       const old = before.topping ?? [], all = old.includes(CREAM) !== option.includes(CREAM)
@@ -741,6 +808,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   ready.then(() => {
     if (!alive) return
+    if (photo) return
     if (live && made.strength) showFinished(made)
     timer = requestAnimationFrame(loop)
   })
@@ -772,6 +840,21 @@ export function createCup(canvas, { drink, choices, empty = false }) {
       // once the glass has left the page, hand its memory back to the phone
       setTimeout(() => { if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext() })
     },
+    // everything in at once: the drink, the toppings, the lid and the sticker
+    async photograph(color, open) {
+      await ready; setLiquids(made); showFinished(made)
+      Object.assign(now, { stick: 1, lid: open ? -1 : 1, lidColor: toLinear(color), near: 1 }); step(0.001); paintPicture()
+      return new Promise((done) => canvas.toBlob(done))
+    },
     test: { now, step, paintPicture, during, showFinished }, // only used to check frames
   }
+}
+
+// A photo of a finished drink, exactly the way it was ordered
+export async function takePicture({ drink, choices, label, open = false }) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 1000 })
+  const cup = createCup(canvas, { drink, choices, label, empty: true, photo: true })
+  const photo = await cup.photograph?.(drink.lid, open)
+  cup.stop()
+  return photo ? URL.createObjectURL(photo) : drink.image
 }

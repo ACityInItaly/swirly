@@ -35,27 +35,40 @@ export function drinkPrice(drink, choices) {
   return drink.price + addUp(choices) - addUp(drink.usual)
 }
 
+// One line in the bag. A gift has a pastry in it too (gifts come in lesson 21).
+export function itemPrice({ drink, choices, gift }) {
+  const pastry = pastries.find(({ name }) => name === gift?.pastry)
+  return drinkPrice(drink, choices) + (pastry?.price ?? 0)
+}
+
+// How many of each pastry to box up, with the ones inside gifts
+export function countPastries(bag, pastryCount) {
+  const counts = { ...pastryCount }
+  for (const { gift, quantity } of bag) {
+    if (gift) counts[gift.pastry] = (counts[gift.pastry] ?? 0) + quantity
+  }
+  return counts
+}
+
 // Adds up the whole bag. Any pastry takes 20% off the most expensive drink.
 export function bagTotal(bag, pastryCount) {
   let total = 0
   let count = 0
   let highest = 0
-  let hasPastry = false
 
   for (const item of bag) {
-    const price = drinkPrice(item.drink, item.choices)
-    total += price * item.quantity
+    total += itemPrice(item) * item.quantity
     count += item.quantity
-    highest = Math.max(highest, price)
+    highest = Math.max(highest, drinkPrice(item.drink, item.choices))
   }
 
   for (const pastry of pastries) {
     const quantity = pastryCount[pastry.name] ?? 0
     total += pastry.price * quantity
     count += quantity
-    if (quantity > 0) hasPastry = true
   }
 
+  const hasPastry = Object.values(countPastries(bag, pastryCount)).some((amount) => amount > 0)
   const discount = hasPastry ? highest * 0.2 : 0
   return { total: total - discount, discount, count }
 }

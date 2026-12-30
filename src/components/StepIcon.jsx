@@ -1,6 +1,7 @@
 // Small line drawings, one for each kind of step. They take the colour of the text around them.
 const shapes = {
   cup: 'M6 4h12l-1.6 16H7.6zM6.6 9h10.8',
+    art: 'M12 20C5 15 3 11 3 8a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 7-9 12z',
   bottle: 'M10 3h4v4l2.5 3.5V21h-9V10.5L10 7zM7.5 14h9',
   ice: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   bean: 'M17 7c3 3 2.5 7.5-.5 10.5S9 20 6 17s-2.5-7.5.5-10.5S14 4 17 7zM17 7c0 5-10 5-11 10',

@@ -1,42 +1,80 @@
-import { cups } from '../data/cups'
+import { useEffect, useState } from 'react'
+import { takePicture } from '../pour/pour'
+import { labelOf } from '../data/options'
 import { pastries } from '../data/pastries'
+import GiftCard from '../components/GiftCard'
 import box from '../assets/box/closed.webp'
 import './Ready.css'
 
 export default function Ready({ bag, pastryCount, boxes, orderNumber, onDone }) {
+  // A photo of each drink, exactly the way it was ordered
+  const [photos, setPhotos] = useState({})
   const chosenPastries = pastries.filter((pastry) => pastryCount[pastry.name] > 0)
 
-  // One line of text for the whole order: "2 Mocha, 1 Meat pie"
+  useEffect(() => {
+    let open = true
+
+    // One at a time, so the phone never has to draw two cups at once
+    async function takePhotos() {
+      for (const item of bag) {
+        const photo = await takePicture({ ...item, label: labelOf(item) })
+        if (!open) return
+        setPhotos((before) => ({ ...before, [item.id]: photo }))
+      }
+    }
+
+    takePhotos()
+    return () => {
+      open = false
+    }
+  }, [bag])
+
+  // One line of text for the whole order: "2 Latte & Love, 1 Meat pie"
   const order = [
     ...bag.map((item) => `${item.quantity} ${item.drink.name}`),
     ...chosenPastries.map((pastry) => `${pastryCount[pastry.name]} ${pastry.name}`),
   ].join(', ')
 
-  // A small order fits in one row. A big one gets cups behind, boxes in front.
-  const isSmall = bag.length + boxes.length <= 2
+  // One drink and a box fit next to each other. With more drinks, the box goes in front.
+  const isOneRow = bag.length <= 1
 
   let title = 'Your order is ready'
   if (bag.length === 1) title = bag[0].drink.type === 'Hot' ? 'Hot off the bar' : 'Iced and ready'
 
   return (
     <main className="ready">
-      <div className={isSmall ? 'tray one-row' : 'tray'}>
-        <div className="tray-cups">
-          {bag.map((item) => (
-            <img key={item.id} src={cups[item.drink.name].image} alt="" />
-          ))}
-        </div>
-        <div className="tray-pastries">
-          {boxes.map((pieces, index) => (
-            <img key={index} src={box} alt="" />
-          ))}
-        </div>
+      <div className={isOneRow ? 'tray one-row' : 'tray'}>
+        {bag.length > 0 && (
+          <div className="tray-cups" style={{ '--across': Math.min(bag.length, 3) }}>
+            {bag.map((item) => (
+              <div key={item.id}>
+                {photos[item.id] && <img src={photos[item.id]} alt={labelOf(item)} />}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* The pastries are inside, with the lid closed and the sticker on */}
+        {boxes.length > 0 && (
+          <div className="tray-boxes">
+            {boxes.map((pieces, index) => (
+              <img
+                key={index}
+                src={box}
+                alt={`Box with ${pieces.map((pastry) => pastry.name).join(', ')}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="ready-panel">
         <h1>{title}</h1>
         <p>{order}</p>
         <p className="quiet">Waiting for you at Swirly, Yaba.</p>
+        {bag.map(
+          (item) => item.gift && <GiftCard key={item.id} item={item} orderNumber={orderNumber} />,
+        )}
 
         <div className="number row">
           <span>Show this number at the counter</span>

@@ -1,14 +1,20 @@
 import { hasText, isSafe } from '../data/allergens'
 import { listIngredients } from '../data/options'
 import { pastries } from '../data/pastries'
-import { bagTotal, drinkPrice, naira } from '../data/prices'
+import { bagTotal, itemPrice, naira } from '../data/prices'
 import BagItem from '../components/BagItem'
 import back from '../assets/back.svg'
 import './Bag.css'
 
-// The parts of a drink that aren't safe for this person
-function unsafeParts({ milk, syrup, topping }, avoid) {
-  return [milk, syrup, ...topping].filter((part) => !isSafe(part, avoid))
+// The parts of a drink that aren't safe. A gift goes by what the other person can't have.
+function unsafeParts({ choices, gift }, avoid) {
+  const { milk, syrup, topping } = choices
+  return [milk, syrup, ...topping].filter((part) => !isSafe(part, gift ? gift.avoid : avoid))
+}
+
+function describe({ drink, choices, gift }) {
+  const words = `${choices.size}, ${listIngredients(drink, choices)}`
+  return gift ? `${drink.name} and ${gift.pastry.toLowerCase()}. ${words}` : words
 }
 
 export default function Bag({
@@ -26,7 +32,7 @@ export default function Bag({
 
   // Only happens if they add an allergy after filling the bag
   const isUnsafe =
-    bag.some((item) => unsafeParts(item.choices, avoid).length > 0) ||
+    bag.some((item) => unsafeParts(item, avoid).length > 0) ||
     chosenPastries.some((pastry) => !isSafe(pastry.name, avoid))
 
   return (
@@ -43,12 +49,12 @@ export default function Bag({
       {bag.map((item) => (
         <BagItem
           key={item.id}
-          product={item.drink}
-          note={`${item.choices.size}, ${listIngredients(item.drink, item.choices)}`}
-          warning={unsafeParts(item.choices, avoid)
+          product={item.gift ? { ...item.drink, name: `Gift for ${item.gift.to}` } : item.drink}
+          note={describe(item)}
+          warning={unsafeParts(item, avoid)
             .map((part) => `${part} ${hasText(part) || 'isn’t safe for you'}`)
             .join('. ')}
-          price={drinkPrice(item.drink, item.choices)}
+          price={itemPrice(item)}
           quantity={item.quantity}
           onChange={(amount) => changeDrink(item.id, amount)}
         />
@@ -69,7 +75,7 @@ export default function Bag({
         + Add more drinks or pastries
       </button>
 
-      {bag.length > 0 && chosenPastries.length === 0 && (
+      {bag.length > 0 && discount === 0 && (
         <div className="pastry">
           <img src={suggestion.image} alt="" />
           <div>

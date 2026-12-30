@@ -1,0 +1,81 @@
+.art {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px 8px;
+}
+
+.design {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.foam {
+  width: 100%;
+  border-radius: 50%;
+  background: radial-gradient(#b98254 60%, #9a6437);
+  fill: none;
+  stroke: #fff8ec;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.design .foam {
+  max-width: 68px;
+  border: 3px solid var(--milk);
+  outline: 3px solid transparent;
+}
+
+.chosen .foam {
+  outline-color: var(--blue);
+}
+
+.draw-pad {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 24px;
+  background: var(--milk);
+}
+
+.draw-pad h2 {
+  font-size: 30px;
+}
+
+.pad {
+  width: min(100%, 52dvh);
+  margin: 0 auto;
+  border: 12px solid var(--oat);
+  border-radius: 50%;
+  touch-action: none; /* stops the page scrolling while they draw */
+}
+
+.pad .foam {
+  display: block;
+}
+
+.pad-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pad-buttons button {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 23px;
+  background: var(--oat);
+  font-weight: 600;
+}
+
+.draw-pad button:disabled {
+  opacity: 0.4;
+}

@@ -32,20 +32,20 @@
   padding: 24px 22px;
   border-radius: 32px;
   overflow: hidden;
-  background: var(--latte) url('../assets/milk-pattern.svg') 0 68% / 118% auto;
+  background: var(--latte) url('../assets/sets/hero.webp') right / auto 100%;
   text-align: left;
 }
 
 .big-name {
   width: 150px;
-  font: 600 38px/1.05 var(--title);
+  font: 600 clamp(32px, 9.6vw, 38px) / 1.05 var(--title);
 }
 
 .favourite img {
   position: absolute;
-  right: -28px;
-  bottom: -22px;
-  width: 258px;
+  top: -20px;
+  right: -8px;
+  width: 236px;
 }
 
 .make-mine {
@@ -58,19 +58,60 @@
   line-height: 46px;
 }
 
-.offer {
+/* Two banners with the same shape. In one the cup is on the left, in the other it's on the right. */
+.offer,
+.gift-banner {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 18px 10px 12px;
-  border-radius: 24px;
-  background: var(--blue);
-  color: var(--milk);
-  font-weight: 600;
+  height: 128px;
+  border-radius: 28px;
+  font-size: 15px;
+  line-height: 1.25;
 }
 
-.offer img {
-  width: 88px;
+.offer {
+  padding: 0 16px 0 180px;
+  background: #6f3a20 url('../assets/sets/offer.webp') left / auto 100%;
+  color: var(--milk);
+}
+
+.gift-banner {
+  height: 150px;
+  padding: 0 176px 0 20px;
+  background: #f3c9cd url('../assets/sets/gift.webp') right / auto 100%;
+  text-align: left;
+}
+
+.offer strong,
+.gift-banner strong {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 28px/1.05 var(--title);
+}
+
+.offer img,
+.gift-banner img {
+  position: absolute;
+}
+
+/* The cup is taller than the banner, so it pops out of the top */
+.banner-cup {
+  top: -31px;
+  left: 1px;
+  width: 136px;
+}
+
+.gift-banner .banner-cup {
+  top: -17px;
+  right: 65px;
+  left: auto;
+}
+
+.offer-pastry {
+  top: 44px;
+  left: 82px;
+  width: 84px;
 }
 
 .menu {

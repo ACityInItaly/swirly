@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createCup } from '../pour/pour'
-import { cups } from '../data/cups'
+import { labelOf } from '../data/options'
 import { getSteps } from '../data/steps'
 import StepIcon from '../components/StepIcon'
 import './Making.css'
@@ -14,8 +14,7 @@ export default function Making({ item, number, total, onDone }) {
   const { title, note, color } = steps[current]
 
   useEffect(() => {
-    const newCup = createCup(canvas.current, { ...item, empty: true })
-    cup.current = newCup
+    const newCup = createCup(canvas.current, { ...item, label: labelOf(item), empty: true })
     let open = true
 
     async function makeDrink() {
@@ -23,7 +22,7 @@ export default function Making({ item, number, total, onDone }) {
         if (!open) return
         setCurrent(index)
         if (add === 'Cup') await newCup.wait(1.6)
-        else if (add === 'Lid') await newCup.finish(cups[item.drink.name].lid)
+        else if (add === 'Lid') await newCup.finish(item.drink.lid)
         else await newCup.add(add)
       }
       if (open) onDone()

@@ -2,18 +2,19 @@ import { isSafe } from './allergens'
 
 // In the order a barista makes it, so the coffee goes in first.
 // If something isn't safe for someone, they get the first safe one in the same list.
+// Toppings that aren't safe are just left out.
 export const groups = [
   { title: 'Size', name: 'size', options: ['Small', 'Medium', 'Large'] },
   { title: 'Strength', name: 'strength', options: ['Light', 'Regular', 'Strong'] },
   {
-    title: 'Milk',
-    name: 'milk',
-    options: ['Whole', 'Skimmed', 'Oat', 'Almond', 'Soy', 'Coconut', 'None'],
-  },
-  {
     title: 'Syrup',
     name: 'syrup',
     options: ['Brown sugar', 'Vanilla', 'Caramel', 'Hazelnut', 'Chocolate', 'Strawberry', 'None'],
+  },
+  {
+    title: 'Milk',
+    name: 'milk',
+    options: ['Whole', 'Skimmed', 'Oat', 'Almond', 'Soy', 'Coconut', 'None'],
   },
   {
     title: 'On top, as many as you like',
@@ -46,10 +47,10 @@ export function toggle(group, picked, option) {
 export function safeUsual(drink, avoid) {
   const choices = {}
   for (const { name, options, many } of groups) {
-    let choice = drink.usual[name]
-    if (!isSafe(choice, avoid)) choice = options.find((option) => isSafe(option, avoid))
-    if (many) choice = choice === 'None' ? [] : [choice]
-    choices[name] = choice
+    const usual = drink.usual[name]
+    if (many) choices[name] = usual.filter((option) => isSafe(option, avoid))
+    else if (isSafe(usual, avoid)) choices[name] = usual
+    else choices[name] = options.find((option) => isSafe(option, avoid))
   }
   return choices
 }
@@ -69,10 +70,27 @@ export function nameOf(drink, group, value) {
   return value === 'None' ? `No ${group}` : `${value} ${group}`
 }
 
+// Art is poured with hot milk foam, so it needs hot milk and nothing covering it
+export function canHaveArt(drink, { milk, topping = [] }) {
+  return drink.type === 'Hot' && milk && milk !== 'None' && !topping.includes('Whipped cream')
+}
+
+// What to call the art. A drawing of their own is a list of lines, not a name.
+export function artName(art) {
+  return Array.isArray(art) ? 'your own drawing' : `${art.toLowerCase()} art`
+}
+
+// What the sticker on the cup says
+export function labelOf({ drink, gift }) {
+  return gift ? `For ${gift.to}` : drink.name
+}
+
 // Everything in the drink on one line: "espresso, oat milk, caramel syrup"
 export function listIngredients(drink, choices) {
-  return groups
+  const list = groups
     .filter((group) => group.name !== 'size' && !isNothing(choices[group.name]))
     .map((group) => nameOf(drink, group.name, choices[group.name]).toLowerCase())
-    .join(', ')
+
+  if (choices.art) list.push(artName(choices.art))
+  return list.join(', ')
 }

@@ -1,100 +1,150 @@
-import latteAndLove from '../assets/drinks/latte-and-love.webp'
-import icedLatte from '../assets/drinks/iced-latte.webp'
-import mocha from '../assets/drinks/mocha.webp'
-import icedCaramel from '../assets/drinks/iced-caramel.webp'
-import cappuccino from '../assets/drinks/cappuccino.webp'
-import icedMatcha from '../assets/drinks/iced-matcha.webp'
-import americano from '../assets/drinks/americano.webp'
-import coldBrew from '../assets/drinks/cold-brew.webp'
+import { drinkPicture } from './pictures'
 
-// A recipe comes ready-made, and people can change it. They build a plain one themselves.
-export const menu = [
+// Swirly recipes come ready-made, with their own names. People can still change anything in them.
+const recipes = [
   {
     name: 'Latte & Love',
-    kind: 'recipe',
-    note: 'Warm, soft and cosy',
+    note: 'A brown sugar and cinnamon latte',
     price: 12700,
     type: 'Hot',
     base: 'Espresso',
     color: '#e3cba2',
-    image: latteAndLove,
-    usual: { size: 'Medium', milk: 'Whole', strength: 'Regular', topping: 'Cinnamon', syrup: 'None' },
+    lid: '#3a1a0f',
+    usual: {
+      size: 'Medium',
+      strength: 'Regular',
+      syrup: 'Brown sugar',
+      milk: 'Whole',
+      topping: ['Cinnamon'],
+    },
   },
   {
-    name: 'Iced latte',
-    kind: 'plain',
-    note: 'Smooth, cool and easy',
-    price: 12900,
-    type: 'Iced',
-    base: 'Espresso',
-    color: '#cfd8f2',
-    image: icedLatte,
-    usual: { size: 'Medium', milk: 'Whole', strength: 'Regular', topping: 'None', syrup: 'None' },
-  },
-  {
-    name: 'Mocha',
-    kind: 'recipe',
-    note: 'Rich, like dessert in a cup',
+    name: 'Mocha & Midnight',
+    note: 'Dark chocolate mocha under a cloud of cream',
     price: 13500,
     type: 'Hot',
     base: 'Espresso',
     color: '#ddb59a',
-    image: mocha,
-    usual: { size: 'Medium', milk: 'Whole', strength: 'Regular', topping: 'Cocoa', syrup: 'Chocolate' },
+    lid: '#26100a',
+    usual: {
+      size: 'Medium',
+      strength: 'Regular',
+      syrup: 'Chocolate',
+      milk: 'Whole',
+      topping: ['Whipped cream', 'Chocolate curls'],
+    },
   },
   {
-    name: 'Iced caramel',
-    kind: 'recipe',
-    note: 'Sweet, buttery and ice cold',
+    name: 'Caramel & Clouds',
+    note: 'Iced caramel latte with cream and biscuit',
     price: 13900,
     type: 'Iced',
     base: 'Espresso',
     color: '#f2cb8b',
-    image: icedCaramel,
-    usual: { size: 'Medium', milk: 'Oat', strength: 'Regular', topping: 'None', syrup: 'Caramel' },
+    lid: '#b5670f',
+    usual: {
+      size: 'Medium',
+      strength: 'Regular',
+      syrup: 'Caramel',
+      milk: 'Oat',
+      topping: ['Whipped cream', 'Biscuit crumbs'],
+    },
+  },
+  {
+    name: 'Matcha & Meadow',
+    note: 'Strawberry, then milk, then matcha on top',
+    price: 14200,
+    type: 'Iced',
+    base: 'Matcha',
+    color: '#f6d0d3',
+    lid: '#48611a',
+    layered: true, // the matcha goes in last, so it sits on top
+    usual: {
+      size: 'Medium',
+      strength: 'Regular',
+      syrup: 'Strawberry',
+      milk: 'Whole',
+      topping: [],
+    },
+  },
+]
+
+// The basics, which people build themselves
+const basics = [
+  {
+    name: 'Latte',
+    note: 'Add chocolate and it’s a mocha',
+    price: 12000,
+    type: 'Hot',
+    base: 'Espresso',
+    color: '#ddb59a',
+    lid: '#5b3018',
   },
   {
     name: 'Cappuccino',
-    kind: 'plain',
     note: 'Bold, but light as a cloud',
     price: 12000,
     type: 'Hot',
     base: 'Espresso',
     color: '#e3cba2',
-    image: cappuccino,
-    usual: { size: 'Medium', milk: 'Whole', strength: 'Regular', topping: 'Cocoa', syrup: 'None' },
-  },
-  {
-    name: 'Iced matcha',
-    kind: 'recipe',
-    note: 'Fresh, earthy and calming',
-    price: 14200,
-    type: 'Iced',
-    base: 'Matcha',
-    color: '#d6e0b0',
-    image: icedMatcha,
-    usual: { size: 'Medium', milk: 'Oat', strength: 'Regular', topping: 'None', syrup: 'None' },
+    lid: '#5b3018',
   },
   {
     name: 'Americano',
-    kind: 'plain',
     note: 'Strong, simple, no fuss',
     price: 9000,
     type: 'Hot',
     base: 'Espresso',
     color: '#e8dfd2',
-    image: americano,
-    usual: { size: 'Medium', milk: 'None', strength: 'Regular', topping: 'None', syrup: 'None' },
+    lid: '#1a0d08',
+  },
+  {
+    name: 'Iced latte',
+    note: 'Smooth, cool and easy',
+    price: 12900,
+    type: 'Iced',
+    base: 'Espresso',
+    color: '#cfd8f2',
+    lid: '#7a4522',
+  },
+  {
+    name: 'Iced matcha',
+    note: 'Fresh, earthy and calming',
+    price: 13500,
+    type: 'Iced',
+    base: 'Matcha',
+    color: '#d6e0b0',
+    lid: '#5c7a22',
   },
   {
     name: 'Cold brew',
-    kind: 'plain',
     note: 'Dark, smooth and mellow',
     price: 10500,
     type: 'Iced',
     base: 'Cold brew',
     color: '#cfd8f2',
-    image: coldBrew,
-    usual: { size: 'Medium', milk: 'None', strength: 'Regular', topping: 'None', syrup: 'None' },
+    lid: '#2a1610',
   },
+]
+
+// An americano and a cold brew have no milk, unless someone asks for it
+function plainUsual({ name }) {
+  const isBlack = name === 'Americano' || name === 'Cold brew'
+  return {
+    size: 'Medium',
+    strength: 'Regular',
+    syrup: 'None',
+    milk: isBlack ? 'None' : 'Whole',
+    topping: name === 'Cappuccino' ? ['Cocoa'] : [],
+  }
+}
+
+export const menu = [
+  ...recipes.map((drink) => ({ ...drink, kind: 'recipe', image: drinkPicture(drink.name) })),
+  ...basics.map((drink) => ({
+    ...drink,
+    kind: 'plain',
+    image: drinkPicture(drink.name),
+    usual: plainUsual(drink),
+  })),
 ]
