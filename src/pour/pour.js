@@ -17,6 +17,7 @@ import glassPicture from './glass.webp'
 import lightPicture from './light.webp'
 import icePicture from './ice.webp'
 import lidPicture from './lid.webp'
+import toppingPicture from './toppings.webp'
 import latteSticker from './stickers/latte-and-love.webp'
 import icedLatteSticker from './stickers/iced-latte.webp'
 import mochaSticker from './stickers/mocha.webp'
@@ -39,13 +40,21 @@ const liquids = {
   Whole: { absorb: [0.05, 0.25, 1.4], scatter: 42, weight: 1, stream: 0.046, time: 3.8 },
   Oat: { absorb: [0.4, 1.5, 6], scatter: 40, weight: 1, stream: 0.046, time: 3.8 },
   Almond: { absorb: [0.2, 0.9, 3.4], scatter: 38, weight: 1, stream: 0.046, time: 3.8 },
+  Skimmed: { absorb: [0.05, 0.22, 1.1], scatter: 27, weight: 0.9, stream: 0.046, time: 3.8 },
+  Soy: { absorb: [0.4, 1.7, 8.5], scatter: 38, weight: 1, stream: 0.046, time: 3.8 },
+  Coconut: { absorb: [0.02, 0.1, 0.5], scatter: 47, weight: 1, stream: 0.046, time: 3.8 },
   Water: { absorb: [0, 0, 0], scatter: 0.5, weight: 0.1, stream: 0.04, time: 3 },
   Chocolate: { absorb: [248, 1066, 3066], scatter: 25, weight: 2.2, stream: 0.021, rise: 0.13, time: 2.8 },
   Caramel: { absorb: [7, 118, 900], scatter: 28, weight: 2.6, stream: 0.018, rise: 0.1, time: 2.8 },
   Vanilla: { absorb: [2, 9, 62], scatter: 22, weight: 2.4, stream: 0.018, rise: 0.1, time: 2.6 },
+  Hazelnut: { absorb: [16, 150, 760], scatter: 22, weight: 2.5, stream: 0.018, rise: 0.1, time: 2.6 },
+  'Brown sugar': { absorb: [34, 270, 1100], scatter: 16, weight: 2.7, stream: 0.018, rise: 0.1, time: 2.8 },
+  Strawberry: { absorb: [1.5, 190, 95], scatter: 27, weight: 2.5, stream: 0.018, rise: 0.1, time: 2.6 },
 }
-const milks = ['Whole', 'Oat', 'Almond', 'Water']
-const toppings = { Cinnamon: '#8a3a14', Cocoa: '#3a1c10' }
+const milks = ['Whole', 'Skimmed', 'Oat', 'Almond', 'Soy', 'Coconut', 'Water']
+const toppings = { Cinnamon: '#7d3010', Cocoa: '#3a1c10' }
+// toppings that sit on the drink: where each one's picture is in toppings.webp
+const pieces = { 'Whipped cream': [0, 0], Marshmallows: [1, 0], 'Chocolate curls': [0, 1], 'Biscuit crumbs': [1, 1] }
 
 const FLOOR = 0.078 // height of the inside bottom of the glass
 const BOX = [1.24, 1.8] // width and height of the front simulation, in cup units
@@ -174,7 +183,8 @@ const programs = {
 const picture = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 uv; out vec4 o;
-uniform sampler2D SIDE, TOP, GLASS, LIGHT, ICE, STICKER, LID;
+uniform sampler2D SIDE, TOP, GLASS, LIGHT, ICE, STICKER, LID, PIECES;
+uniform vec4 piece; uniform float piped;
 uniform vec4 frame; uniform vec2 screen;
 uniform float L, foam, T, busy, stick, lidDrop, lidOn;
 uniform vec3 absorb[4]; uniform float scatter[4];
@@ -243,6 +253,11 @@ void main() {
   for (int i = 0; i < 6; i++) if (cubes[i].x > .5) {
     vec2 at = vec2(float(i % 3), float(i / 3)), q = (f - vec2(cubes[i].z, cubes[i].w - cubes[i].y)) / vec2(.32, .256);
     if (q.x > .01 && q.x < .99 && q.y > .01 && q.y < .99) { vec4 c = texture(ICE, (at + q) / vec2(3, 2)); if (side) c *= i > 3 ? 0. : .88; else if (top && i < 4) c *= .5; if (side || top) c.rgb = out_(dark * c.a + clear * lin(c.rgb / max(c.a, .01))) * c.a; col = over(c, col); }
+  }
+  // something sitting on top: marshmallows, curls, crumbs or cream
+  if (piece.w > 0.) {
+    vec2 q = (f - vec2(.10, .02 - piece.z)) / vec2(.80, .40);
+    if (q.x > 0. && q.x < 1. && q.y > .004 && q.y < .996) { vec4 c = texture(PIECES, (piece.xy + q) / 2.) * piece.w; if (piped < 1.) c *= smoothstep(-.05, .02, piped * 1.08 - (.94 - q.y) + .03 * sin(q.x * 9. + T * 9.)); col = over(c, col); }
   }
   // the falling stream
   if (stream.x > 0.) {
@@ -348,7 +363,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   /* ----- what is in the cup right now ----- */
   const now = {
-    level: FLOOR, foam: 0, amounts: [0, 0, 0, 0], T: 0, stir: 0, spin: 0, blend: 0, mixTop: 0, stream: null, busy: 0, cubes: [0, 0, 0, 0, 0, 0], stick: 0, lid: -1, size: sizes[choices.size] ?? 1, lidColor: [0.05, 0.02, 0.01], dust: null, dustColor: [0.2, 0.05, 0.01],
+    level: FLOOR, foam: 0, amounts: [0, 0, 0, 0], T: 0, stir: 0, spin: 0, blend: 0, mixTop: 0, stream: null, busy: 0, cubes: [0, 0, 0, 0, 0, 0], stick: 0, lid: -1, piece: null, drop: 1, piped: 1, show: 1, size: sizes[choices.size] ?? 1, lidColor: [0.05, 0.02, 0.01], dust: null, dustColor: [0.2, 0.05, 0.01],
     mix: [liquids.Espresso, liquids.Whole, { absorb: [0, 0, 0], scatter: 0, weight: 0 }, { absorb: [0, 0, 0], scatter: 0, weight: 0 }], hot: !iced, jet: [0.5, 0.3, 0.07, 0], land: [0, 0], flow: 0, rise: 0, paint: [0, 0, 0, 0], topPaint: [0, 0, 0, 0], topFlow: 0, topSize: 0.08, calm: 0,
   }
   const jobs = new Set()
@@ -383,7 +398,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   const pictures = {}
   let alive = true, last = 0, timer = 0, frames = 0, pace = 0.016, sharpness = Math.min(2, window.devicePixelRatio || 1)
-  const ready = Promise.all(Object.entries({ GLASS: glassPicture, LIGHT: lightPicture, ICE: icePicture, STICKER: stickers[drink.name] ?? latteSticker, LID: lidPicture }).map(async ([name, src]) => {
+  const ready = Promise.all(Object.entries({ GLASS: glassPicture, LIGHT: lightPicture, ICE: icePicture, STICKER: stickers[drink.name] ?? latteSticker, LID: lidPicture, PIECES: toppingPicture }).map(async ([name, src]) => {
     const image = await load(src), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, name !== 'LIGHT'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
@@ -412,6 +427,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     pass(draw, null, {
       SIDE: front.d.a, TOP: surface.d.a, ...pictures, frame, screen: [w, h], L: now.level, foam: now.foam, T: now.T, busy: now.busy, stick: now.stick, lidOn: now.lid >= 0 ? 1 : 0, lidDrop: now.lid >= 0 ? (1 - bounce(now.lid)) * 0.75 : 0, lidColor: now.lidColor, dustColor: now.dustColor,
       absorb: now.mix.map((m) => m.absorb), scatter: now.mix.map((m) => m.scatter), land: now.land, coil: s ? s.coil : 0, streamColor: s ? s.color : [0, 0, 0], stream: s ? [s.width, s.tail, s.head, 1] : [0, 0, 0, 0],
+      piece: now.piece ? [...now.piece, ((now.level - 1.57) * 0.92718) / 8.4 / 0.288 + (1 - bounce(now.drop)) * 0.95, now.show] : [0, 0, 0, 0], piped: now.piped,
       cubes: now.cubes.map((c, i) => [c > 0 ? 1 : 0, (1 - bounce(Math.min(1, c))) * 0.95 + (i > 3 ? Math.max(lift, -0.12) + Math.sin(now.T * 1.4 + i) * 0.0015 : 0), icePlaces[i][0], icePlaces[i][1]]),
     })
     const d = now.dust
@@ -458,7 +474,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
       if (foam > foamFrom && t > 0.45) now.foam = Math.min(foam, now.foam + ((foam - foamFrom) / (liquid.time * 0.55)) * dt)
       now.amounts[channel] += speed * dt; s.head = now.level
       const depth = Math.min(0.9, (now.level - now.foam - FLOOR) / BOX[1])
-      now.flow = isSyrup ? 14 : 13; now.blend = isMilk && !first ? (now.hot ? 0.55 + 1.3 * t : 0.16) : 0
+      now.flow = isSyrup ? 14 : 13; now.blend = isMilk && !first ? (now.hot ? 0.55 + 1.3 * t : 0.16) : isSyrup && !first && !now.hot ? 1.1 : 0
       now.jet = [0.5 + (isSyrup ? 0.05 : 0.02) * Math.sin(now.T * 5), depth * (isMilk ? 0.62 : isSyrup ? 0.55 : 0.5), isSyrup ? 0.03 : 0.062, isMilk ? 2.1 : isSyrup ? 1.7 : 1.3]
       if (isMilk && foam) {
         // latte art: draw a swirl from the middle outwards as the foam arrives
@@ -477,7 +493,8 @@ export function createCup(canvas, { drink, choices, empty = false }) {
       now.stir = now.spin = now.blend = now.mixTop = 0
     } else if (isMilk && now.hot) {
       await during(2.1, (t) => { now.stir = Math.sin(t * Math.PI) * 0.5; now.blend = 2.6 * t }); now.stir = 0; during(1.5, () => { now.blend = 3 }).then(() => { now.blend = 0 })
-    } else if (isMilk) await during(1.2, () => {})
+    } else if (isSyrup && !first) await during(1.6, (t) => { now.blend = 1.4 * (1 - t); now.mixTop = 1.5; now.topAverage = [0.5, 0, 0, 0] }).then(() => { now.blend = now.mixTop = 0 })
+    else if (isMilk) await during(1.2, () => {})
     else await during(0.6, () => { if (!first && channel === 1) now.blend = 3 }).then(() => { now.blend = 0 })
   }
 
@@ -487,14 +504,23 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   function grainsFor(count) {
     const R = now.level * 0.106 + 0.4995
-    return Array.from({ length: count }, () => { const a = Math.random() * 6.283, r = R * 0.84 * Math.random() ** 0.6; return { x: Math.cos(a) * r, y: Math.sin(a) * r, at: Math.random() ** 0.9 * 1.7, size: 0.8 + Math.random() ** 2 * 1.7, shade: Math.random() } })
+    return Array.from({ length: count }, () => { const a = Math.random() * 6.283, r = R * 0.8 * Math.random() ** 0.72; return { x: Math.cos(a) * r, y: Math.sin(a) * r, at: Math.random() ** 0.9 * 1.7, size: 1.3 + Math.random() ** 2 * 2.6, shade: Math.random() } })
   }
 
   async function dust(name) {
     now.dustColor = toLinear(toppings[name])
-    now.dust = { t: 0, grains: grainsFor(520) }
+    now.dust = { t: 0, grains: grainsFor(1300) }
     await during(2.3, (t, dt) => { now.dust.t += dt }); now.dust = null; await during(0.4, () => {})
   }
+
+  // cream is piped from the bottom up; everything else drops in
+  async function putOn(name) {
+    now.piece = pieces[name]; now.show = 1
+    if (name === 'Whipped cream') { now.drop = 1; now.piped = 0; await during(1.9, (t) => { now.piped = t * t * (3 - 2 * t) }) }
+    else { now.piped = 1; now.drop = 0; await during(0.8, (t) => { now.drop = t }) }
+    now.piped = 1; await during(0.4, () => {})
+  }
+  const takeOff = () => during(0.3, (t) => { now.show = 1 - t }).then(() => { now.piece = null; now.show = 1 })
 
   /* ----- recipes ----- */
   const full = () => (now.hot ? 1.57 : 1.5), foamFor = () => (now.hot ? (foamy ? 0.42 : 0.17) : 0)
@@ -504,7 +530,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   // how much of everything a finished drink holds
   function recipe(c, without = []) {
-    const has = (n) => !without.includes(n), syrup = has('syrup') ? syrupRise(c) : 0, coffee = has('strength') && c.strength ? baseRise(c) : 0
+    const has = (n) => !without.includes(n), syrup = has('syrup') ? syrupRise(c) : 0, coffee = has('strength') && c.strength && c.strength !== 'None' ? baseRise(c) : 0
     const milky = has('milk') && c.milk && base !== 'Cold brew', foam = milky && c.milk !== 'None' ? foamFor() : 0
     const milk = milky ? full() - FLOOR - foam - coffee - (now.hot ? 0 : syrup) : 0, amounts = [coffee, milk, 0, 0]
     if (syrup) amounts[c.syrup === 'Chocolate' ? 2 : 3] = syrup
@@ -522,24 +548,30 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     pass(run.still, front.d.a, { ...look, disc: 0, box: BOX, cell: [1 / 112, 1 / 160], L, skin: [0, 0, 0, R] })
     pass(run.still, surface.d.a, { ...look, disc: 1, box: [DISC, DISC], cell: [1 / 112, 1 / 112], L: 1, skin: [(liquids[base].crema ?? 0) * (now.hot ? 0.95 : 0.5), foam ? 1 : 0, 0, R] })
     if (!now.hot) now.cubes = now.cubes.map(() => 1)
-    if (c.topping !== 'None') { now.dustColor = toLinear(toppings[c.topping]); sprinkle(grainsFor(520).flatMap((g) => [g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1]), surface.d.a, 3.3, [0, 0, 0], 1) }
+    if (pieces[c.topping]) Object.assign(now, { piece: pieces[c.topping], drop: 1, piped: 1, show: 1 })
+    else if (c.topping !== 'None') { now.dustColor = toLinear(toppings[c.topping]); sprinkle(grainsFor(1300).flatMap((g) => [g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1]), surface.d.a, 3.3, [0, 0, 0], 1) }
   }
 
   // take something back out: the level drops and the colour settles
   async function undo(c, without, seconds = 0.5) {
     const goal = recipe(c, without), from = { level: now.level, foam: now.foam }, milkGone = without.includes('milk')
-    now.amounts = goal.amounts; now.topAverage = [(liquids[base].crema ?? 0) * (without.includes('strength') ? 0 : 0.9), 0, 0, 0]
+    now.amounts = goal.amounts; now.topAverage = [(liquids[base].crema ?? 0) * (without.includes('strength') || c.strength === 'None' ? 0 : 0.9), 0, 0, 0]
     await during(seconds, (t, dt) => {
       const k = t * t * (3 - 2 * t), level = from.level + (goal.level - from.level) * k
       now.rise = (level - now.level) / dt; now.foam = from.foam + (goal.foam - from.foam) * k; now.blend = 9; now.mixTop = milkGone ? 9 : 0
     })
     now.blend = 0; now.mixTop = 0
   }
-  const wipe = () => { now.wipe = 9; return during(0.35, () => {}).then(() => { now.wipe = 0 }) }
+  const wipe = () => {
+    if (now.piece) return takeOff()
+    now.wipe = 9
+    return during(0.35, () => {}).then(() => { now.wipe = 0 })
+  }
 
   function add(name) {
     if (name === 'Ice') return ice()
     if (toppings[name]) return dust(name)
+    if (pieces[name]) return putOn(name)
     if (milks.includes(name)) return pour(name, { to: name === 'Water' ? full() : full(), foam: name === 'Water' ? 0 : foamFor() })
     if (name === base) return pour(name, { to: now.level + baseRise(made) })
     return pour(name)
@@ -554,12 +586,12 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     const before = { ...made }, option = wanted[what], again = before[what] !== undefined
     made[what] = option; current = what
     if (what === 'strength') {
-      if (again) { await undo(before, ['milk', 'strength']); if (made.milk) made.milk = undefined; if (made.topping) made.topping = undefined }
+      if (again) { if (now.piece) await takeOff(); await undo(before, ['milk', 'strength']); if (made.milk) made.milk = undefined; if (made.topping) made.topping = undefined }
       if (!now.hot && !now.cubes[0]) await ice()
-      setLiquids(made); await add(base)
+      setLiquids(made); if (option !== 'None') await add(base)
     }
     if (what === 'milk') {
-      if (again) { await undo(before, ['milk']); if (made.topping) made.topping = undefined }
+      if (again) { if (now.piece) await takeOff(); await undo(before, ['milk']); if (made.topping) made.topping = undefined }
       setLiquids(made); if (option !== 'None') await add(option); else if (base !== 'Cold brew') await add('Water')
     }
     if (what === 'syrup') { if (again && before.syrup !== 'None') await undo(before, ['syrup'], 0.45); setLiquids(made); if (option !== 'None') await add(option) }

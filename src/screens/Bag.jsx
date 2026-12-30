@@ -1,17 +1,33 @@
+import { hasText, isSafe } from '../data/allergens'
+import { listIngredients } from '../data/options'
 import { pastries } from '../data/pastries'
 import { bagTotal, drinkPrice, naira } from '../data/prices'
 import BagItem from '../components/BagItem'
 import back from '../assets/back.svg'
 import './Bag.css'
 
-function describe({ size, milk, strength }) {
-  return `${size}, ${milk === 'None' ? 'no' : milk} milk, ${strength}`
+// The parts of a drink that aren't safe for this person
+function unsafeParts({ milk, syrup, topping }, avoid) {
+  return [milk, syrup, topping].filter((part) => !isSafe(part, avoid))
 }
 
-export default function Bag({ bag, pastryCount, changeDrink, changePastry, onBack, onOrder }) {
+export default function Bag({
+  bag,
+  avoid,
+  pastryCount,
+  changeDrink,
+  changePastry,
+  onBack,
+  onOrder,
+}) {
   const { total, discount, count } = bagTotal(bag, pastryCount)
   const chosenPastries = pastries.filter((pastry) => pastryCount[pastry.name] > 0)
-  const swirl = pastries[0]
+  const suggestion = pastries.find((pastry) => isSafe(pastry.name, avoid))
+
+  // Only happens if they add an allergy after filling the bag
+  const isUnsafe =
+    bag.some((item) => unsafeParts(item.choices, avoid).length > 0) ||
+    chosenPastries.some((pastry) => !isSafe(pastry.name, avoid))
 
   return (
     <main className="bag">
@@ -28,7 +44,10 @@ export default function Bag({ bag, pastryCount, changeDrink, changePastry, onBac
         <BagItem
           key={item.id}
           product={item.drink}
-          note={describe(item.choices)}
+          note={`${item.choices.size}, ${listIngredients(item.drink, item.choices)}`}
+          warning={unsafeParts(item.choices, avoid)
+            .map((part) => `${part} ${hasText(part) || 'isn’t safe for you'}`)
+            .join('. ')}
           price={drinkPrice(item.drink, item.choices)}
           quantity={item.quantity}
           onChange={(amount) => changeDrink(item.id, amount)}
@@ -39,6 +58,7 @@ export default function Bag({ bag, pastryCount, changeDrink, changePastry, onBac
         <BagItem
           key={pastry.name}
           product={pastry}
+          warning={isSafe(pastry.name, avoid) ? '' : `This ${hasText(pastry.name)}`}
           price={pastry.price}
           quantity={pastryCount[pastry.name]}
           onChange={(amount) => changePastry(pastry.name, amount)}
@@ -51,12 +71,12 @@ export default function Bag({ bag, pastryCount, changeDrink, changePastry, onBac
 
       {bag.length > 0 && chosenPastries.length === 0 && (
         <div className="pastry">
-          <img src={swirl.image} alt="" />
+          <img src={suggestion.image} alt="" />
           <div>
-            <strong>{swirl.name}</strong>
-            <p>{naira(swirl.price)}, 20% off a brew</p>
+            <strong>{suggestion.name}</strong>
+            <p>{naira(suggestion.price)}, 20% off a brew</p>
           </div>
-          <button onClick={() => changePastry(swirl.name, 1)}>Add</button>
+          <button onClick={() => changePastry(suggestion.name, 1)}>Add</button>
         </div>
       )}
 
@@ -71,8 +91,8 @@ export default function Bag({ bag, pastryCount, changeDrink, changePastry, onBac
           <span>Total, pay at the counter</span>
           <strong>{naira(total)}</strong>
         </p>
-        <button className="main-button" onClick={onOrder} disabled={count === 0}>
-          Place order
+        <button className="main-button" onClick={onOrder} disabled={count === 0 || isUnsafe}>
+          {isUnsafe ? 'Remove what you can’t have' : 'Place order'}
         </button>
       </div>
     </main>

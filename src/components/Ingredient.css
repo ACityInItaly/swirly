@@ -1,0 +1,38 @@
+.ingredient {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--oat);
+}
+
+.ingredient > .row small {
+  display: block;
+  color: var(--mocha);
+  font-size: 13px;
+}
+
+.ingredient > .row .swapped {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.out strong {
+  color: var(--mocha);
+  font-weight: 500;
+}
+
+.ingredient-buttons {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.ingredient-buttons button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: var(--oat);
+  font-size: 14px;
+  font-weight: 600;
+}

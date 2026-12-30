@@ -5,7 +5,7 @@ import './Making.css'
 
 // Turns one order into a list of steps, in the order a barista does them
 function getSteps({ drink, choices }) {
-  const { milk, syrup, topping } = choices
+  const { strength, milk, syrup, topping } = choices
   const iced = drink.type === 'Iced'
   const steps = []
 
@@ -13,7 +13,9 @@ function getSteps({ drink, choices }) {
 
   if (iced && syrup !== 'None') steps.push(addSyrup)
   if (iced) steps.push({ add: 'Ice', title: 'In goes the ice' })
-  steps.push({ add: drink.base, title: `Pouring the ${drink.base.toLowerCase()}` })
+  if (strength !== 'None') {
+    steps.push({ add: drink.base, title: `Pouring the ${drink.base.toLowerCase()}` })
+  }
 
   if (milk !== 'None') {
     steps.push({ add: milk, title: 'Swirling in the milk' })
@@ -22,7 +24,11 @@ function getSteps({ drink, choices }) {
   }
 
   if (!iced && syrup !== 'None') steps.push(addSyrup)
-  if (topping !== 'None') steps.push({ add: topping, title: `A dusting of ${topping.toLowerCase()}` })
+  if (topping !== 'None') {
+    const isPowder = topping === 'Cinnamon' || topping === 'Cocoa'
+    const start = isPowder ? 'A dusting of' : 'Adding'
+    steps.push({ add: topping, title: `${start} ${topping.toLowerCase()}` })
+  }
   steps.push({ add: 'Lid', title: 'Lid on, sticker on' })
   return steps
 }

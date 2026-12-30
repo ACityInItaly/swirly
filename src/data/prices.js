@@ -6,10 +6,19 @@ const extras = {
   Large: 2000,
   Oat: 1500,
   Almond: 1500,
+  Soy: 1500,
+  Coconut: 1500,
   Strong: 1000,
+  'Brown sugar': 1000,
   Vanilla: 1000,
   Caramel: 1000,
+  Hazelnut: 1000,
   Chocolate: 1000,
+  Strawberry: 1000,
+  Marshmallows: 500,
+  'Whipped cream': 1000,
+  'Chocolate curls': 500,
+  'Biscuit crumbs': 500,
 }
 
 function addUp(choices) {

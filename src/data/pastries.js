@@ -3,6 +3,7 @@ import butterCroissant from '../assets/pastries/butter-croissant.webp'
 import meatPie from '../assets/pastries/meat-pie.webp'
 import chocolateDoughnut from '../assets/pastries/chocolate-doughnut.webp'
 import blueberryMuffin from '../assets/pastries/blueberry-muffin.webp'
+import ricePuffBar from '../assets/pastries/rice-puff-bar.webp'
 import chocolateChipCookies from '../assets/pastries/chocolate-chip-cookies.webp'
 
 export const pastries = [
@@ -12,6 +13,7 @@ export const pastries = [
   { name: 'Chocolate doughnut', price: 4000, color: '#f2cb8b', image: chocolateDoughnut },
   { name: 'Blueberry muffin', price: 4500, color: '#e3cba2', image: blueberryMuffin },
   { name: 'Choc chip cookies', price: 4000, color: '#cfd8f2', image: chocolateChipCookies },
+  { name: 'Rice puff bar', price: 3000, color: '#d6e0b0', image: ricePuffBar },
 ]
 
 // Sorts the pastries into boxes, four to a box

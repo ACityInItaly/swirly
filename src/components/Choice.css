@@ -21,3 +21,15 @@
   background: var(--espresso);
   color: var(--milk);
 }
+
+.pill small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.1;
+  opacity: 0.75;
+}
+
+.pill:disabled {
+  opacity: 0.4;
+}

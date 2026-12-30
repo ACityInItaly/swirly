@@ -1,0 +1,49 @@
+.allergies {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--latte) url('../assets/milk-pattern.svg') center top / cover;
+}
+
+.allergies-picture {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 170px;
+  padding: 24px 12px 0;
+}
+
+.allergies-picture img {
+  width: 36%;
+  margin: 0 -2%;
+}
+
+.allergies-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 24px 30px;
+  border-radius: 32px 32px 0 0;
+  background: var(--milk);
+}
+
+.allergies-panel h1 {
+  font-size: 32px;
+}
+
+.allergens {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.allergens .pill {
+  min-height: 56px;
+  border-radius: 28px;
+  font-size: 17px;
+}
+
+.careful {
+  font-size: 14px;
+}

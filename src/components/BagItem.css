@@ -25,3 +25,8 @@
 .bag-item .row {
   margin-top: 8px;
 }
+
+.bag-item .warning {
+  color: #b3261e;
+  font-weight: 600;
+}

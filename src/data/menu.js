@@ -7,10 +7,12 @@ import icedMatcha from '../assets/drinks/iced-matcha.webp'
 import americano from '../assets/drinks/americano.webp'
 import coldBrew from '../assets/drinks/cold-brew.webp'
 
+// A recipe comes ready-made, and people can change it. They build a plain one themselves.
 export const menu = [
   {
     name: 'Latte & Love',
-    note: 'Cinnamon latte with our milk swirl',
+    kind: 'recipe',
+    note: 'Warm, soft and cosy',
     price: 12700,
     type: 'Hot',
     base: 'Espresso',
@@ -20,7 +22,8 @@ export const menu = [
   },
   {
     name: 'Iced latte',
-    note: 'Espresso, cold milk, ice',
+    kind: 'plain',
+    note: 'Smooth, cool and easy',
     price: 12900,
     type: 'Iced',
     base: 'Espresso',
@@ -30,7 +33,8 @@ export const menu = [
   },
   {
     name: 'Mocha',
-    note: 'Chocolate, espresso, steamed milk',
+    kind: 'recipe',
+    note: 'Rich, like dessert in a cup',
     price: 13500,
     type: 'Hot',
     base: 'Espresso',
@@ -40,7 +44,8 @@ export const menu = [
   },
   {
     name: 'Iced caramel',
-    note: 'Caramel first, then the rest',
+    kind: 'recipe',
+    note: 'Sweet, buttery and ice cold',
     price: 13900,
     type: 'Iced',
     base: 'Espresso',
@@ -50,7 +55,8 @@ export const menu = [
   },
   {
     name: 'Cappuccino',
-    note: 'Less milk, a lot more foam',
+    kind: 'plain',
+    note: 'Bold, but light as a cloud',
     price: 12000,
     type: 'Hot',
     base: 'Espresso',
@@ -60,7 +66,8 @@ export const menu = [
   },
   {
     name: 'Iced matcha',
-    note: 'Whisked matcha over oat milk',
+    kind: 'recipe',
+    note: 'Fresh, earthy and calming',
     price: 14200,
     type: 'Iced',
     base: 'Matcha',
@@ -70,7 +77,8 @@ export const menu = [
   },
   {
     name: 'Americano',
-    note: 'Espresso and hot water',
+    kind: 'plain',
+    note: 'Strong, simple, no fuss',
     price: 9000,
     type: 'Hot',
     base: 'Espresso',
@@ -80,7 +88,8 @@ export const menu = [
   },
   {
     name: 'Cold brew',
-    note: 'Steeped slowly, served over ice',
+    kind: 'plain',
+    note: 'Dark, smooth and mellow',
     price: 10500,
     type: 'Iced',
     base: 'Cold brew',

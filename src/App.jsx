@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { menu } from './data/menu'
 import { packBoxes } from './data/pastries'
+import Allergies from './screens/Allergies'
 import Home from './screens/Home'
 import Customise from './screens/Customise'
 import Bag from './screens/Bag'
@@ -11,6 +12,7 @@ import Welcome from './screens/Welcome'
 
 export default function App() {
   const [screen, setScreen] = useState('welcome')
+  const [avoid, setAvoid] = useState([])
   const [drink, setDrink] = useState(menu[0])
   const [bag, setBag] = useState([])
   const [pastryCount, setPastryCount] = useState({})
@@ -22,7 +24,7 @@ export default function App() {
 
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
-  if (screen === 'welcome' || screen === 'ready') edge = 'var(--latte)'
+  if (['welcome', 'allergies', 'ready'].includes(screen)) edge = 'var(--latte)'
   if (screen === 'customise') edge = drink.color
   if (screen === 'making') edge = bag[making].drink.color
   if (screen === 'packing') edge = '#cfd8f2'
@@ -34,6 +36,11 @@ export default function App() {
   function go(name) {
     setScreen(name)
     window.scrollTo(0, 0)
+  }
+
+  function saveAllergies(picked) {
+    setAvoid(picked)
+    go('home')
   }
 
   function openDrink(chosen) {
@@ -95,17 +102,24 @@ export default function App() {
   }
 
   if (screen === 'welcome') {
-    return <Welcome onStart={() => go('home')} />
+    return <Welcome onStart={() => go('allergies')} />
+  }
+
+  if (screen === 'allergies') {
+    return <Allergies avoid={avoid} onDone={saveAllergies} />
   }
 
   if (screen === 'customise') {
-    return <Customise drink={drink} onBack={() => go('home')} onAdd={addToBag} />
+    return (
+      <Customise drink={drink} avoid={avoid} onBack={() => go('home')} onAdd={addToBag} />
+    )
   }
 
   if (screen === 'bag') {
     return (
       <Bag
         bag={bag}
+        avoid={avoid}
         pastryCount={pastryCount}
         changeDrink={changeDrink}
         changePastry={changePastry}
@@ -154,10 +168,12 @@ export default function App() {
   return (
     <Home
       bag={bag}
+      avoid={avoid}
       pastryCount={pastryCount}
       changePastry={changePastry}
       onOpenDrink={openDrink}
       onOpenBag={() => go('bag')}
+      onEditAllergies={() => go('allergies')}
     />
   )
 }
