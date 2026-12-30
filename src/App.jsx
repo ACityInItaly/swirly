@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import { menu } from './data/menu'
+import Home from './screens/Home'
+import Customise from './screens/Customise'
+import Bag from './screens/Bag'
+import Ready from './screens/Ready'
+import Welcome from './screens/Welcome'
+
+export default function App() {
+  const [screen, setScreen] = useState('welcome')
+  const [drink, setDrink] = useState(menu[0])
+  const [bag, setBag] = useState([])
+  const [hasPastry, setHasPastry] = useState(false)
+  const [orderNumber, setOrderNumber] = useState(24)
+
+  function go(name) {
+    setScreen(name)
+    window.scrollTo(0, 0)
+  }
+
+  function openDrink(chosen) {
+    setDrink(chosen)
+    go('customise')
+  }
+
+  function addToBag(choices) {
+    setBag([...bag, { id: Date.now(), drink, choices, quantity: 1 }])
+    go('bag')
+  }
+
+  function finishOrder() {
+    setBag([])
+    setHasPastry(false)
+    setOrderNumber(orderNumber + 1)
+    go('home')
+  }
+
+  if (screen === 'welcome') {
+    return <Welcome onStart={() => go('home')} />
+  }
+
+  if (screen === 'customise') {
+    return <Customise drink={drink} onBack={() => go('home')} onAdd={addToBag} />
+  }
+
+  if (screen === 'bag') {
+    return (
+      <Bag
+        bag={bag}
+        setBag={setBag}
+        hasPastry={hasPastry}
+        setHasPastry={setHasPastry}
+        onBack={() => go('home')}
+        onOrder={() => go('ready')}
+      />
+    )
+  }
+
+  if (screen === 'ready') {
+    return <Ready drink={bag[0].drink} orderNumber={orderNumber} onDone={finishOrder} />
+  }
+
+  return <Home onOpenDrink={openDrink} onOpenBag={() => go('bag')} />
+}

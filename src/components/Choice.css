@@ -1,0 +1,23 @@
+.choice-title {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  min-height: 46px;
+  padding: 0 17px;
+  border-radius: 23px;
+  background: var(--oat);
+  font-weight: 600;
+}
+
+.picked {
+  background: var(--espresso);
+  color: var(--milk);
+}

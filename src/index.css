@@ -1,0 +1,79 @@
+:root {
+  --espresso: #2b1610;
+  --mocha: #6b5145;
+  --latte: #e3cba2;
+  --oat: #f1e9dd;
+  --milk: #ffffff;
+  --blue: #2746b0;
+  --title: 'Fredoka', sans-serif;
+  --text: 'Figtree', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--latte);
+  color: var(--espresso);
+  font: 16px/1.4 var(--text);
+}
+
+#root {
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--milk);
+}
+
+h1,
+h2 {
+  font-family: var(--title);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.main-button {
+  width: 100%;
+  min-height: 58px;
+  padding: 0 24px;
+  border-radius: 29px;
+  background: var(--blue);
+  color: var(--milk);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.round-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: var(--oat);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quiet {
+  color: var(--mocha);
+}

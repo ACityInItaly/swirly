@@ -1,0 +1,51 @@
+.ready {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--latte) url('../assets/milk-pattern.svg') center top / cover;
+}
+
+.ready > img {
+  flex: 1;
+  min-height: 0;
+  padding: 36px 0 26px;
+  object-fit: contain;
+  animation: land 0.7s ease-out;
+}
+
+@keyframes land {
+  from {
+    transform: translateY(-100%) rotate(-8deg);
+  }
+}
+
+.ready-panel {
+  width: 100%;
+  padding: 28px 24px 30px;
+  border-radius: 32px 32px 0 0;
+  background: var(--milk);
+}
+
+.ready-panel h1 {
+  margin-bottom: 8px;
+  font-size: 36px;
+}
+
+.number {
+  margin: 18px 0;
+  padding: 12px 22px;
+  border-radius: 24px;
+  background: var(--espresso);
+  color: var(--milk);
+  font-weight: 600;
+}
+
+.number span {
+  width: 150px;
+}
+
+.number strong {
+  font: 600 56px/1 var(--title);
+}

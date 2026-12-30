@@ -1,0 +1,96 @@
+.bag {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 20px 200px;
+}
+
+.bag header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bag h1 {
+  font-size: 32px;
+}
+
+.bag-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bag-item > img {
+  width: 100px;
+  border-radius: 22px;
+}
+
+.bag-item > div {
+  flex: 1;
+}
+
+.bag-item h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.bag-item p,
+.pastry p {
+  font-size: 14px;
+}
+
+.quantity {
+  margin-left: -14px;
+  font-weight: 700;
+}
+
+.quantity button {
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+
+.pastry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 24px;
+  background: var(--oat);
+}
+
+.pastry img {
+  width: 74px;
+}
+
+.pastry div {
+  flex: 1;
+}
+
+.pastry button {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--espresso);
+  color: var(--milk);
+  font-weight: 700;
+}
+
+.discount {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.total {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.total strong {
+  font: 600 26px/1.3 var(--title);
+}
+
+.main-button:disabled {
+  background: #6b7086;
+}
