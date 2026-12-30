@@ -94,11 +94,11 @@ export default function Bag({
           </p>
         )}
         <p className="total row">
-          <span>Total, pay at the counter</span>
+          <span>Total</span>
           <strong>{naira(total)}</strong>
         </p>
         <button className="main-button" onClick={onOrder} disabled={count === 0 || isUnsafe}>
-          {isUnsafe ? 'Remove what you can’t have' : 'Place order'}
+          {isUnsafe ? 'Remove what you can’t have' : 'Checkout'}
         </button>
       </div>
     </main>

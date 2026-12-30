@@ -40,22 +40,18 @@
   font-size: 32px;
 }
 
-.last-time {
-  gap: 12px;
-  padding: 8px 8px 8px 16px;
-  border-radius: 26px;
-  background: var(--oat);
-  font-size: 15px;
-  line-height: 1.25;
+.removed {
+  padding: 12px 18px;
+  border-radius: 22px;
+  background: #f6d9db;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-.last-time button {
-  flex: none;
+.clear {
   min-height: 44px;
-  padding: 0 16px;
-  border-radius: 22px;
-  background: var(--milk);
-  font-weight: 700;
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .allergens {

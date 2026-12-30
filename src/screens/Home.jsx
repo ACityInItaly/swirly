@@ -33,6 +33,31 @@ function DrinkGrid({ drinks, avoid, onOpenDrink }) {
   )
 }
 
+function PastryCard({ pastry, avoid, count, onChange }) {
+  const safe = isSafe(pastry.name, avoid)
+
+  return (
+    <div className={safe ? 'pastry-card' : 'pastry-card blocked'}>
+      <div className="tile" style={backdrop(pastry)}>
+        <img src={pastry.image} alt="" />
+        {!safe && <span className="has">{hasText(pastry.name)}</span>}
+        {safe && count > 0 && <Quantity value={count} onChange={onChange} />}
+        {safe && !count && (
+          <button
+            className="add-pastry"
+            onClick={() => onChange(1)}
+            aria-label={`Add ${pastry.name}`}
+          >
+            +
+          </button>
+        )}
+      </div>
+      <span className="card-name">{pastry.name}</span>
+      <strong>{naira(pastry.price)}</strong>
+    </div>
+  )
+}
+
 export default function Home({
   bag,
   avoid,
@@ -55,7 +80,15 @@ export default function Home({
   const shelf = [
     ...pastries.filter((pastry) => isSafe(pastry.name, avoid)),
     ...pastries.filter((pastry) => !isSafe(pastry.name, avoid)),
-  ]
+  ].map((pastry) => (
+    <PastryCard
+      key={pastry.name}
+      pastry={pastry}
+      avoid={avoid}
+      count={pastryCount[pastry.name]}
+      onChange={(amount) => changePastry(pastry.name, amount)}
+    />
+  ))
 
   return (
     <main className="home">
@@ -63,7 +96,7 @@ export default function Home({
         <img src={logo} alt="" width="38" />
         <div className="brand">
           <h1>Swirly</h1>
-          <p className="quiet">Pick up in Yaba, about 6 min</p>
+          <p className="quiet">Yaba, Lagos</p>
         </div>
         <button className="round-button" onClick={onOpenBag}>
           <img src={bagIcon} alt="Your bag" />
@@ -77,80 +110,68 @@ export default function Home({
         <strong>Change</strong>
       </button>
 
-      <button className="favourite" onClick={() => onOpenDrink(favourite)}>
-        <span className="big-name">{favourite.name}</span>
-        <strong>{naira(startingPrice(favourite, avoid))}</strong>
-        <span className="make-mine">Make mine</span>
-        <img src={favourite.image} alt="" />
-      </button>
+      {/* One row you can swipe, so the drinks start higher up */}
+      <div className="offers">
+        <button className="offer favourite" onClick={() => onOpenDrink(favourite)}>
+          <strong>{favourite.name}</strong>
+          {naira(startingPrice(favourite, avoid))}
+          <span className="make-mine">Make mine</span>
+          <img className="banner-cup" src={favourite.image} alt="" />
+        </button>
 
-      <div className="offer">
-        <img className="banner-cup" src={favourite.image} alt="" />
-        <img className="offer-pastry" src={pastries[0].image} alt="" />
-        <p>
-          <strong>20% off</strong>
-          your favourite brew when you get a pastry today
-        </p>
-      </div>
+        <div className="offer deal">
+          <img className="banner-cup" src={favourite.image} alt="" />
+          <img className="offer-pastry" src={pastries[0].image} alt="" />
+          <p>
+            <strong>20% off</strong>
+            your favourite brew when you get a pastry
+          </p>
+        </div>
 
-      {/* This shows up in lesson 21, once App knows what to do with it */}
-      {onGift && (
-        <button className="gift-banner" onClick={onGift}>
+        <button className="offer gift-banner" onClick={onGift}>
           <img className="banner-cup" src={favourite.image} alt="" />
           <span>
-            <strong>Gift someone</strong>a drink with their name on it, and a pastry
+            <strong>Gift someone</strong>a drink with their name on it
           </span>
         </button>
+      </div>
+
+      {/* Stays at the top while the menu scrolls under it */}
+      <div className="filter">
+        <Choice options={['All', 'Hot', 'Iced', 'Pastries']} value={filter} onChange={setFilter} />
+      </div>
+
+      {filter === 'Pastries' && <div className="pastry-grid">{shelf}</div>}
+
+      {recipes.length > 0 && (
+        <>
+          <div className="section">
+            <h3>Swirly recipes</h3>
+            <p className="quiet">Our own. Change or remove anything you like.</p>
+          </div>
+          <DrinkGrid drinks={recipes} avoid={avoid} onOpenDrink={onOpenDrink} />
+        </>
       )}
 
-      <h2>Pastries</h2>
-      <div className="shelf">
-        {shelf.map((pastry) => (
-          <div
-            key={pastry.name}
-            className={isSafe(pastry.name, avoid) ? 'pastry-card' : 'pastry-card blocked'}
-          >
-            <div className="tile" style={backdrop(pastry)}>
-              <img src={pastry.image} alt="" />
-              {!isSafe(pastry.name, avoid) && <span className="has">{hasText(pastry.name)}</span>}
-              {isSafe(pastry.name, avoid) && pastryCount[pastry.name] > 0 && (
-                <Quantity
-                  value={pastryCount[pastry.name]}
-                  onChange={(amount) => changePastry(pastry.name, amount)}
-                />
-              )}
-              {isSafe(pastry.name, avoid) && !pastryCount[pastry.name] && (
-                <button
-                  className="add-pastry"
-                  onClick={() => changePastry(pastry.name, 1)}
-                  aria-label={`Add ${pastry.name}`}
-                >
-                  +
-                </button>
-              )}
-            </div>
-            <span className="card-name">{pastry.name}</span>
-            <strong>{naira(pastry.price)}</strong>
+      {filter === 'All' && (
+        <>
+          <div className="section">
+            <h3>Pastries</h3>
+            <p className="quiet">Get one and a brew is 20% off.</p>
           </div>
-        ))}
-      </div>
+          <div className="shelf">{shelf}</div>
+        </>
+      )}
 
-      <div className="row">
-        <h2>Menu</h2>
-        <Choice options={['All', 'Hot', 'Iced']} value={filter} onChange={setFilter} />
-      </div>
-
-      <div className="section">
-        <h3>Swirly recipes</h3>
-        <p className="quiet">Our own. Change or remove anything you like.</p>
-      </div>
-      <DrinkGrid drinks={recipes} avoid={avoid} onOpenDrink={onOpenDrink} />
-
-      <div className="section">
-        <h3>Make your own</h3>
-        <p className="quiet">Start with an empty glass and pick everything yourself.</p>
-      </div>
-      <DrinkGrid drinks={plain} avoid={avoid} onOpenDrink={onOpenDrink} />
+      {plain.length > 0 && (
+        <>
+          <div className="section">
+            <h3>Make your own</h3>
+            <p className="quiet">Start with an empty glass and pick everything yourself.</p>
+          </div>
+          <DrinkGrid drinks={plain} avoid={avoid} onOpenDrink={onOpenDrink} />
+        </>
+      )}
 
       {count > 0 && (
         <div className="bottom-bar">

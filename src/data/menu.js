@@ -42,6 +42,7 @@ const recipes = [
     base: 'Espresso',
     color: '#f2cb8b',
     lid: '#b5670f',
+    layered: true, // poured in layers, with the coffee going in last
     usual: {
       size: 'Medium',
       strength: 'Regular',

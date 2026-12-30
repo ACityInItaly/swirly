@@ -15,6 +15,7 @@ export default function Choice({ title, options, value, avoid, disabled, onChang
         {options.map((option) => (
           <button
             key={option}
+            type="button"
             className={isPicked(option) ? 'pill picked' : 'pill'}
             aria-pressed={isPicked(option)}
             disabled={disabled || (avoid && !isSafe(option, avoid))}

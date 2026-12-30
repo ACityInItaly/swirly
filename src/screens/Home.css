@@ -1,7 +1,7 @@
 .home {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
   padding: 22px 20px 120px;
 }
 
@@ -18,100 +18,117 @@
   font-size: 14px;
 }
 
-.home h2 {
-  font-size: 26px;
-}
-
-.favourite {
-  position: relative;
+/* Three banners in a row. The cups pop out of the top, so the row needs room above it. */
+.offers {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  height: 262px;
-  padding: 24px 22px;
-  border-radius: 32px;
-  overflow: hidden;
-  background: var(--latte) url('../assets/sets/hero.webp') right / auto 100%;
-  text-align: left;
-}
-
-.big-name {
-  width: 150px;
-  font: 600 clamp(32px, 9.6vw, 38px) / 1.05 var(--title);
-}
-
-.favourite img {
-  position: absolute;
-  top: -20px;
-  right: -8px;
-  width: 236px;
-}
-
-.make-mine {
-  margin-top: auto;
-  padding: 0 20px;
-  border-radius: 23px;
-  background: var(--espresso);
-  color: var(--milk);
-  font-weight: 700;
-  line-height: 46px;
-}
-
-/* Two banners with the same shape. In one the cup is on the left, in the other it's on the right. */
-.offer,
-.gift-banner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 128px;
-  border-radius: 28px;
-  font-size: 15px;
-  line-height: 1.25;
+  gap: 12px;
+  margin: -26px -20px 0;
+  padding: 26px 20px 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 20px;
+  scrollbar-width: none;
 }
 
 .offer {
-  padding: 0 16px 0 180px;
-  background: #6f3a20 url('../assets/sets/offer.webp') left / auto 100%;
-  color: var(--milk);
-}
-
-.gift-banner {
-  height: 150px;
-  padding: 0 176px 0 20px;
-  background: #f3c9cd url('../assets/sets/gift.webp') right / auto 100%;
+  position: relative;
+  display: flex;
+  flex: 0 0 calc(100% - 26px);
+  align-items: center;
+  height: 144px;
+  border-radius: 28px;
+  font-size: 15px;
+  line-height: 1.25;
   text-align: left;
+  scroll-snap-align: start;
 }
 
-.offer strong,
-.gift-banner strong {
+.offer strong {
   display: block;
   margin-bottom: 4px;
   font: 600 28px/1.05 var(--title);
 }
 
-.offer img,
-.gift-banner img {
+.offer img {
   position: absolute;
 }
 
-/* The cup is taller than the banner, so it pops out of the top */
+.favourite {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 118px 0 18px;
+  background:
+    linear-gradient(90deg, #f6d39d 40%, #f6d39d00 62%),
+    #f6d39d url('../assets/sets/hero.webp') right / auto 125% no-repeat;
+}
+
+.favourite strong {
+  font-size: 26px;
+}
+
+.make-mine {
+  margin-top: 10px;
+  padding: 0 18px;
+  border-radius: 21px;
+  background: var(--espresso);
+  color: var(--milk);
+  font-weight: 700;
+  line-height: 42px;
+}
+
+.deal {
+  padding: 0 14px 0 180px;
+  background: #6f3a20 url('../assets/sets/offer.webp') left / auto 100%;
+  color: var(--milk);
+}
+
+.gift-banner {
+  padding: 0 170px 0 18px;
+  background: #f3c9cd url('../assets/sets/gift.webp') right / auto 100%;
+}
+
 .banner-cup {
-  top: -31px;
+  top: -24px;
   left: 1px;
-  width: 136px;
+  width: 140px;
+}
+
+.favourite .banner-cup {
+  right: 8px;
+  left: auto;
+  width: 142px;
 }
 
 .gift-banner .banner-cup {
-  top: -17px;
-  right: 65px;
+  top: -21px;
+  right: 62px;
   left: auto;
 }
 
 .offer-pastry {
-  top: 44px;
-  left: 82px;
-  width: 84px;
+  top: 54px;
+  left: 84px;
+  width: 86px;
+}
+
+.filter {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin: -6px -20px;
+  padding: 8px 20px;
+  background: var(--milk);
+}
+
+.pastry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 14px;
+}
+
+.pastry-grid .pastry-card {
+  width: auto;
 }
 
 .menu {

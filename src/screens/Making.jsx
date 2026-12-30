@@ -5,7 +5,7 @@ import { getSteps } from '../data/steps'
 import StepIcon from '../components/StepIcon'
 import './Making.css'
 
-export default function Making({ item, number, total, onDone }) {
+export default function Making({ item, number, total, onDone, onSkipAll }) {
   const canvas = useRef(null)
   const cup = useRef(null)
   const [steps] = useState(() => getSteps(item))
@@ -72,6 +72,11 @@ export default function Making({ item, number, total, onDone }) {
         <button className="skip" onClick={onDone}>
           Skip
         </button>
+       {onSkipAll && (
+          <button className="skip" onClick={onSkipAll}>
+            Skip all
+          </button>
+        )}
       </header>
 
       <div className="making-text">

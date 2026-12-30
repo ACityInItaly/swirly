@@ -2,30 +2,44 @@ import { useEffect, useState } from 'react'
 import { menu } from './data/menu'
 import { packBoxes } from './data/pastries'
 import { countPastries } from './data/prices'
+import { load, save } from './data/saved'
 import Allergies from './screens/Allergies'
 import Home from './screens/Home'
 import Customise from './screens/Customise'
+import Delivery from './screens/Delivery'
 import Bag from './screens/Bag'
 import Gift from './screens/Gift'
 import Making from './screens/Making'
 import Packing from './screens/Packing'
+import Pay from './screens/Pay'
 import Ready from './screens/Ready'
 import Welcome from './screens/Welcome'
 
 export default function App() {
-  const [screen, setScreen] = useState('welcome')
-  const [avoid, setAvoid] = useState([])
-  const [hasAnswered, setHasAnswered] = useState(false)
+  // What was here before the last refresh
+  const [saved] = useState(load)
+
+  const [screen, setScreen] = useState(saved.hasAnswered ? 'home' : 'welcome')
+  const [avoid, setAvoid] = useState(saved.avoid ?? [])
+  const [hasAnswered, setHasAnswered] = useState(saved.hasAnswered ?? false)
   const [drink, setDrink] = useState(menu[0])
   const [gift, setGift] = useState(null)
-  const [bag, setBag] = useState([])
-  const [pastryCount, setPastryCount] = useState({})
+  const [bag, setBag] = useState(saved.bag)
+  const [pastryCount, setPastryCount] = useState(saved.pastryCount ?? {})
   const [making, setMaking] = useState(0)
   const [packing, setPacking] = useState(0)
-  const [orderNumber, setOrderNumber] = useState(24)
+  const [orderNumber, setOrderNumber] = useState(saved.orderNumber ?? 24)
+
+  // Where it's going. The place is remembered, so they only type it once.
+  const [way, setWay] = useState(saved.way ?? 'delivery')
+  const [place, setPlace] = useState(saved.place ?? null)
+  const [pickup, setPickup] = useState(null)
 
   const everyPastry = countPastries(bag, pastryCount)
   const boxes = packBoxes(everyPastry)
+
+  // Only worth offering when there's more than one thing to watch
+  const skipAll = bag.length + boxes.length > 1 ? () => go('ready') : null
 
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
@@ -33,10 +47,16 @@ export default function App() {
   if (screen === 'customise') edge = drink.color
   if (screen === 'making') edge = bag[making].drink.color
   if (screen === 'packing') edge = '#cfd8f2'
+  if (screen === 'delivery') edge = '#f4e9d3'
 
   useEffect(() => {
     document.body.style.setProperty('--edge', edge)
   }, [edge])
+
+  // Save again every time one of these changes
+  useEffect(() => {
+    save({ avoid, hasAnswered, bag, pastryCount, orderNumber, way, place })
+  }, [avoid, hasAnswered, bag, pastryCount, orderNumber, way, place])
 
   function go(name) {
     setScreen(name)
@@ -81,6 +101,12 @@ export default function App() {
     if (same) changeDrink(same.id, quantity)
     else setBag([...bag, { id: Date.now(), drink, choices, quantity, gift }])
     go('bag')
+  }
+
+  function goToPay(newPlace, newPickup) {
+    if (newPlace) setPlace(newPlace)
+    else setPickup(newPickup)
+    go('pay')
   }
 
   // Drinks first, then pastry boxes, then ready
@@ -153,7 +179,33 @@ export default function App() {
         changeDrink={changeDrink}
         changePastry={changePastry}
         onBack={() => go('home')}
-        onOrder={placeOrder}
+        onOrder={() => go('delivery')}
+      />
+    )
+  }
+
+  if (screen === 'delivery') {
+    return (
+      <Delivery
+        way={way}
+        setWay={setWay}
+        before={place}
+        giftFor={bag.find((item) => item.gift)?.gift.to}
+        onBack={() => go('bag')}
+        onNext={goToPay}
+      />
+    )
+  }
+
+  if (screen === 'pay') {
+    return (
+      <Pay
+        bag={bag}
+        pastryCount={pastryCount}
+        place={way === 'delivery' ? place : null}
+        pickup={pickup}
+        onBack={() => go('delivery')}
+        onPaid={placeOrder}
       />
     )
   }
@@ -166,6 +218,7 @@ export default function App() {
         number={making + 1}
         total={bag.length}
         onDone={nextDrink}
+        onSkipAll={skipAll}
       />
     )
   }

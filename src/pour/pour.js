@@ -155,6 +155,14 @@ const programs = {
       if (disc < .5) {
         o = average; if (iced < .5 || average.y < .05) return;
         float y = uv.y / max(L, .02); vec2 w = vec2(fuzz(uv * vec2(5., 4.) + seed), fuzz(uv * vec2(5., 4.) + seed + 20.)) - .5;
+        if (iced > 1.5) {
+          // a layered drink: syrup, then milk, then the coffee or matcha, each one sitting on the last
+          float bowl = pow(abs(uv.x - .5) * 2., 2.), sweet = min(1., (average.z + average.w) * 30.);
+          vec4 deep = vec4(0, 0, average.z, average.w) / max(average.z + average.w, .001), pale = mix(deep, vec4(0, 1, 0, 0), .5);
+          vec4 under = mix(mix(deep, pale, smoothstep(.0, .22, y + w.y * .2)), vec4(0, 1, 0, 0), smoothstep(.27, .48, y + w.x * .16 - bowl * .1));
+          o = mix(mix(vec4(0, 1, 0, 0), under, sweet), vec4(1, 0, 0, 0), average.x < .01 ? 0. : smoothstep(.69, .77, y + w.y * .12 - bowl * .07));
+          return;
+        }
         float k = smoothstep(.16, .84, y + w.x * .5 + .22 * (fuzz(vec2(uv.x * 9. + w.y * 5. + seed, uv.y * 3. + w.x * 4.)) - .5) * 2.);
         vec4 low = vec4(average.x * .10, average.y * 1.5, 0, 0), high = vec4(average.x * 2.6, average.y * .55, 0, 0), syrup = vec4(0, 0, step(.01, average.z), step(.01, average.w));
         o = mix(mix(low / (low.x + low.y), high / (high.x + high.y), k), syrup, smoothstep(.24, .06, y + w.y * .3) * min(1., syrup.z + syrup.w));
@@ -476,7 +484,7 @@ export function createCup(canvas, { drink, choices, label = drink.name, empty = 
     now.calm = now.flow || now.stir || now.blend || jobs.size || now.dust ? 0 : now.calm + dt
     // the liquid only swirls for a few seconds after something is poured, stirred or taken out
     now.still = now.flow || now.topFlow || now.stir || now.blend || now.mixTop || now.wipe || now.rise ? 0 : now.still + dt
-    if (now.level > FLOOR + 0.004 && now.still < 3.5) { fluid(front, dt); fluid(surface, dt) }
+    if (now.level > FLOOR + 0.004 && now.still < (layered ? 0.25 : 3.5)) { fluid(front, dt); fluid(surface, dt) }
     now.level += now.rise * dt
     const d = now.dust
     if (d && !d.high) { const landed = []; for (const g of d.grains) if (!g.done && d.t > g.at + 0.42) { g.done = true; landed.push(g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1) } sprinkle(landed, surface.d.a, 3.3, [0, 0, 0], 1) }
@@ -520,7 +528,7 @@ export function createCup(canvas, { drink, choices, label = drink.name, empty = 
   }
 
   let target = now.size, grow = 0, paused = false
-  const speed = live ? 1.5 : 1 // the customise screen pours a bit quicker
+  const speed = live ? 1.5 : 1.4 // a bit quicker than real life, so nobody gets bored waiting
 
   function loop(time) {
     if (!alive) return
@@ -729,7 +737,7 @@ export function createCup(canvas, { drink, choices, label = drink.name, empty = 
   }
 
   function showFinished(c) {
-    const { amounts, foam, level } = recipe(c), R = level * 0.106 + 0.4995, L = (level - foam - FLOOR) / BOX[1], look = { dt: 0, T: 0, average: mean(), iced: now.hot ? 0 : 1, seed: drink.name.length * 1.7 }
+    const { amounts, foam, level } = recipe(c), R = level * 0.106 + 0.4995, L = (level - foam - FLOOR) / BOX[1], look = { dt: 0, T: 0, average: mean(), iced: now.hot ? 0 : layered ? 2 : 1, seed: drink.name.length * 1.7 }
     setLiquids(c); Object.assign(now, { amounts, foam, level }); look.average = mean()
     pass(run.still, front.d.a, { ...look, disc: 0, box: BOX, cell: [1 / 112, 1 / 160], L, skin: [0, 0, 0, R] })
     pass(run.still, surface.d.a, { ...look, disc: 1, box: [DISC, DISC], cell: [1 / 112, 1 / 112], L: 1, skin: [(liquids[base].crema ?? 0) * (now.hot ? 0.95 : 0.5), foam && !special(c) ? 1 : 0, 0, R] })
