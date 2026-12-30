@@ -1,8 +1,9 @@
 import { cups } from '../data/cups'
 import { pastries } from '../data/pastries'
+import box from '../assets/box/closed.webp'
 import './Ready.css'
 
-export default function Ready({ bag, pastryCount, orderNumber, onDone }) {
+export default function Ready({ bag, pastryCount, boxes, orderNumber, onDone }) {
   const chosenPastries = pastries.filter((pastry) => pastryCount[pastry.name] > 0)
 
   // One line of text for the whole order: "2 Mocha, 1 Meat pie"
@@ -11,8 +12,8 @@ export default function Ready({ bag, pastryCount, orderNumber, onDone }) {
     ...chosenPastries.map((pastry) => `${pastryCount[pastry.name]} ${pastry.name}`),
   ].join(', ')
 
-  // A small order fits in one row. A big one gets cups behind, pastries in front.
-  const isSmall = bag.length + chosenPastries.length <= 3
+  // A small order fits in one row. A big one gets cups behind, boxes in front.
+  const isSmall = bag.length + boxes.length <= 2
 
   let title = 'Your order is ready'
   if (bag.length === 1) title = bag[0].drink.type === 'Hot' ? 'Hot off the bar' : 'Iced and ready'
@@ -26,8 +27,8 @@ export default function Ready({ bag, pastryCount, orderNumber, onDone }) {
           ))}
         </div>
         <div className="tray-pastries">
-          {chosenPastries.map((pastry) => (
-            <img key={pastry.name} src={pastry.image} alt="" />
+          {boxes.map((pieces, index) => (
+            <img key={index} src={box} alt="" />
           ))}
         </div>
       </div>

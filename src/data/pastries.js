@@ -13,3 +13,15 @@ export const pastries = [
   { name: 'Blueberry muffin', price: 4500, color: '#e3cba2', image: blueberryMuffin },
   { name: 'Choc chip cookies', price: 4000, color: '#cfd8f2', image: chocolateChipCookies },
 ]
+
+// Sorts the pastries into boxes, four to a box
+export function packBoxes(pastryCount) {
+  const pieces = []
+  for (const pastry of pastries) {
+    for (let i = 0; i < (pastryCount[pastry.name] ?? 0); i++) pieces.push(pastry)
+  }
+
+  const boxes = []
+  for (let i = 0; i < pieces.length; i += 4) boxes.push(pieces.slice(i, i + 4))
+  return boxes
+}

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { menu } from './data/menu'
+import { packBoxes } from './data/pastries'
 import Home from './screens/Home'
 import Customise from './screens/Customise'
 import Bag from './screens/Bag'
 import Making from './screens/Making'
+import Packing from './screens/Packing'
 import Ready from './screens/Ready'
 import Welcome from './screens/Welcome'
 
@@ -13,13 +15,17 @@ export default function App() {
   const [bag, setBag] = useState([])
   const [pastryCount, setPastryCount] = useState({})
   const [making, setMaking] = useState(0)
+  const [packing, setPacking] = useState(0)
   const [orderNumber, setOrderNumber] = useState(24)
+
+  const boxes = packBoxes(pastryCount)
 
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
   if (screen === 'welcome' || screen === 'ready') edge = 'var(--latte)'
   if (screen === 'customise') edge = drink.color
   if (screen === 'making') edge = bag[making].drink.color
+  if (screen === 'packing') edge = '#cfd8f2'
 
   useEffect(() => {
     document.body.style.setProperty('--edge', edge)
@@ -59,13 +65,25 @@ export default function App() {
     go('bag')
   }
 
-    function placeOrder() {
+  // Drinks first, then pastry boxes, then ready
+  function placeOrder() {
     setMaking(0)
-    go(bag.length > 0 ? 'making' : 'ready')
+    setPacking(0)
+    if (bag.length > 0) go('making')
+    else packPastries()
+  }
+
+  function packPastries() {
+    go(boxes.length > 0 ? 'packing' : 'ready')
   }
 
   function nextDrink() {
     if (making + 1 < bag.length) setMaking(making + 1)
+    else packPastries()
+  }
+
+  function nextBox() {
+    if (packing + 1 < boxes.length) setPacking(packing + 1)
     else go('ready')
   }
 
@@ -97,7 +115,7 @@ export default function App() {
     )
   }
 
-    if (screen === 'making') {
+  if (screen === 'making') {
     return (
       <Making
         key={making}
@@ -109,11 +127,24 @@ export default function App() {
     )
   }
 
+  if (screen === 'packing') {
+    return (
+      <Packing
+        key={packing}
+        pieces={boxes[packing]}
+        number={packing + 1}
+        total={boxes.length}
+        onDone={nextBox}
+      />
+    )
+  }
+
   if (screen === 'ready') {
-      return (
+    return (
       <Ready
         bag={bag}
         pastryCount={pastryCount}
+        boxes={boxes}
         orderNumber={orderNumber}
         onDone={finishOrder}
       />
