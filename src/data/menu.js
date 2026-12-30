@@ -21,7 +21,7 @@ export const menu = [
   {
     name: 'Iced latte',
     note: 'Espresso, cold milk, ice',
-    price: 10200,
+    price: 12900,
     type: 'Iced',
     base: 'Espresso',
     color: '#cfd8f2',
@@ -31,7 +31,7 @@ export const menu = [
   {
     name: 'Mocha',
     note: 'Chocolate, espresso, steamed milk',
-    price: 16500,
+    price: 13500,
     type: 'Hot',
     base: 'Espresso',
     color: '#ddb59a',
@@ -71,7 +71,7 @@ export const menu = [
   {
     name: 'Americano',
     note: 'Espresso and hot water',
-    price: 15000,
+    price: 9000,
     type: 'Hot',
     base: 'Espresso',
     color: '#e8dfd2',

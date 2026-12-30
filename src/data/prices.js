@@ -1,13 +1,13 @@
 // What each choice adds to the price. Anything not listed is free.
 const extras = {
-  Small: -400,
-  Large: 600,
-  Oat: 500,
-  Almond: 500,
-  Strong: 400,
-  Vanilla: 300,
-  Caramel: 300,
-  Chocolate: 300,
+  Small: -1500,
+  Large: 2000,
+  Oat: 1500,
+  Almond: 1500,
+  Strong: 1000,
+  Vanilla: 1000,
+  Caramel: 1000,
+  Chocolate: 1000,
 }
 
 export const pastryPrice = 5000
