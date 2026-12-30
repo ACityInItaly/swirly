@@ -12,6 +12,7 @@ export default function App() {
   const [drink, setDrink] = useState(menu[0])
   const [bag, setBag] = useState([])
   const [hasPastry, setHasPastry] = useState(false)
+  const [pastryCount, setPastryCount] = useState({})
   const [orderNumber, setOrderNumber] = useState(24)
 
     // The strip behind the phone's clock takes the colour of the screen under it
@@ -37,6 +38,11 @@ export default function App() {
   function addToBag(choices) {
     setBag([...bag, { id: Date.now(), drink, choices, quantity: 1 }])
     go('bag')
+  }
+  
+  function changePastry(name, amount) {
+    const count = pastryCount[name] ?? 0
+    setPastryCount({ ...pastryCount, [name]: count + amount })
   }
 
   function finishOrder() {
@@ -75,5 +81,12 @@ export default function App() {
     return <Ready drink={bag[0].drink} orderNumber={orderNumber} onDone={finishOrder} />
   }
 
-  return <Home onOpenDrink={openDrink} onOpenBag={() => go('bag')} />
+    return (
+    <Home
+      pastryCount={pastryCount}
+      changePastry={changePastry}
+      onOpenDrink={openDrink}
+      onOpenBag={() => go('bag')}
+    />
+  )
 }

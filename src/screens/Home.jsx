@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { menu } from '../data/menu'
+import { pastries } from '../data/pastries'
 import { naira } from '../data/prices'
 import Choice from '../components/Choice'
+import Quantity from '../components/Quantity'
 import logo from '../assets/logo.svg'
 import bagIcon from '../assets/bag.svg'
-import pastry from '../assets/cinnamon-swirl.webp'
 import './Home.css'
 
-export default function Home({ onOpenDrink, onOpenBag }) {
+export default function Home({ pastryCount, changePastry, onOpenDrink, onOpenBag }) {
   const [filter, setFilter] = useState('All')
 
   const favourite = menu[0]
@@ -34,8 +35,35 @@ export default function Home({ onOpenDrink, onOpenBag }) {
       </button>
 
       <div className="offer">
-        <img src={pastry} alt="" />
+        <img src={pastries[0].image} alt="" />
         <p>20% off your favourite brew when you get a pastry today</p>
+      </div>
+
+      <h2>Pastries</h2>
+      <div className="shelf">
+        {pastries.map((pastry) => (
+          <div key={pastry.name} className="pastry-card">
+            <div className="tile" style={{ background: pastry.color }}>
+              <img src={pastry.image} alt="" />
+              {pastryCount[pastry.name] > 0 ? (
+                <Quantity
+                  value={pastryCount[pastry.name]}
+                  onChange={(amount) => changePastry(pastry.name, amount)}
+                />
+              ) : (
+                <button
+                  className="add-pastry"
+                  onClick={() => changePastry(pastry.name, 1)}
+                  aria-label={`Add ${pastry.name}`}
+                >
+                  +
+                </button>
+              )}
+            </div>
+            <span className="card-name">{pastry.name}</span>
+            <strong>{naira(pastry.price)}</strong>
+          </div>
+        ))}
       </div>
 
       <div className="row">

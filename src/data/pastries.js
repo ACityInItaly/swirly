@@ -1,0 +1,15 @@
+import cinnamonSwirl from '../assets/pastries/cinnamon-swirl.webp'
+import butterCroissant from '../assets/pastries/butter-croissant.webp'
+import meatPie from '../assets/pastries/meat-pie.webp'
+import chocolateDoughnut from '../assets/pastries/chocolate-doughnut.webp'
+import blueberryMuffin from '../assets/pastries/blueberry-muffin.webp'
+import chocolateChipCookies from '../assets/pastries/chocolate-chip-cookies.webp'
+
+export const pastries = [
+  { name: 'Cinnamon swirl', price: 5000, color: '#ddb59a', image: cinnamonSwirl },
+  { name: 'Butter croissant', price: 4500, color: '#cfd8f2', image: butterCroissant },
+  { name: 'Meat pie', price: 3500, color: '#d6e0b0', image: meatPie },
+  { name: 'Chocolate doughnut', price: 4000, color: '#f2cb8b', image: chocolateDoughnut },
+  { name: 'Blueberry muffin', price: 4500, color: '#e3cba2', image: blueberryMuffin },
+  { name: 'Choc chip cookies', price: 4000, color: '#cfd8f2', image: chocolateChipCookies },
+]
