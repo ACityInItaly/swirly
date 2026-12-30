@@ -434,8 +434,10 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     // the glass grows and shrinks with a tiny spring
     grow += ((target - now.size) * 210 - grow * 21) * passed; now.size += grow * passed
     if (live && now.calm > 6 && Math.abs(target - now.size) < 0.0005 && frames > 30 && canvas.width === Math.round(canvas.clientWidth * sharpness)) return // nothing is moving, so save the battery
-    const steps = Math.ceil((passed * speed) / 0.02)
-    for (let i = 0; i < steps; i++) step((passed * speed) / steps)
+    // pour faster when more is waiting, and faster still if this choice has already been changed
+    const hurry = !live || !working ? 1 : current && wanted[current] !== made[current] ? 3 : waiting() ? 1.6 : 1
+    const steps = Math.ceil((passed * speed * hurry) / 0.02)
+    for (let i = 0; i < steps; i++) step((passed * speed * hurry) / steps)
     paintPicture()
   }
 
@@ -498,20 +500,20 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   const full = () => (now.hot ? 1.57 : 1.5), foamFor = () => (now.hot ? (foamy ? 0.42 : 0.17) : 0)
   const strengths = { Light: 0.7, Strong: 1.4 }
   const baseRise = (c) => (liquids[base].rise > 1 ? 1.5 - FLOOR : liquids[base].rise * (strengths[c.strength] ?? 1) + (now.hot ? 0 : 0.12))
-  const syrupRise = (c) => (c.syrup === 'None' ? 0 : liquids[c.syrup].rise)
+  const syrupRise = (c) => (liquids[c.syrup]?.rise ?? 0)
 
   // how much of everything a finished drink holds
   function recipe(c, without = []) {
-    const has = (n) => !without.includes(n), syrup = has('syrup') ? syrupRise(c) : 0, coffee = has('strength') ? baseRise(c) : 0
-    const milky = has('milk') && base !== 'Cold brew', foam = milky && c.milk !== 'None' ? foamFor() : 0
+    const has = (n) => !without.includes(n), syrup = has('syrup') ? syrupRise(c) : 0, coffee = has('strength') && c.strength ? baseRise(c) : 0
+    const milky = has('milk') && c.milk && base !== 'Cold brew', foam = milky && c.milk !== 'None' ? foamFor() : 0
     const milk = milky ? full() - FLOOR - foam - coffee - (now.hot ? 0 : syrup) : 0, amounts = [coffee, milk, 0, 0]
     if (syrup) amounts[c.syrup === 'Chocolate' ? 2 : 3] = syrup
     return { amounts, foam, level: FLOOR + coffee + milk + syrup + foam }
   }
 
   function setLiquids(c) {
-    now.mix[0] = liquids[base]; now.mix[1] = liquids[c.milk === 'None' ? 'Water' : c.milk]
-    if (c.syrup !== 'None') now.mix[c.syrup === 'Chocolate' ? 2 : 3] = liquids[c.syrup]
+    now.mix[0] = liquids[base]; now.mix[1] = liquids[c.milk] ?? liquids.Water
+    if (liquids[c.syrup]) now.mix[c.syrup === 'Chocolate' ? 2 : 3] = liquids[c.syrup]
   }
 
   function showFinished(c) {
@@ -543,10 +545,31 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     return pour(name)
   }
 
-  let made = choices, unfinished = false
+  // `made` is what is in the glass, `wanted` is what has been picked
+  let made = { ...choices }, wanted = choices, working = false, current = null
+  const order = ['strength', 'milk', 'syrup', 'topping'], waiting = () => order.find((key) => wanted[key] !== made[key])
+
+  // makes one change to the glass, taking the old choice out first if there was one
+  async function make(what) {
+    const before = { ...made }, option = wanted[what], again = before[what] !== undefined
+    made[what] = option; current = what
+    if (what === 'strength') {
+      if (again) { await undo(before, ['milk', 'strength']); if (made.milk) made.milk = undefined; if (made.topping) made.topping = undefined }
+      if (!now.hot && !now.cubes[0]) await ice()
+      setLiquids(made); await add(base)
+    }
+    if (what === 'milk') {
+      if (again) { await undo(before, ['milk']); if (made.topping) made.topping = undefined }
+      setLiquids(made); if (option !== 'None') await add(option); else if (base !== 'Cold brew') await add('Water')
+    }
+    if (what === 'syrup') { if (again && before.syrup !== 'None') await undo(before, ['syrup'], 0.45); setLiquids(made); if (option !== 'None') await add(option) }
+    if (what === 'topping') { if (again && before.topping !== 'None') await wipe(); if (option !== 'None') await add(option) }
+    current = null
+  }
+
   ready.then(() => {
     if (!alive) return
-    if (live) showFinished(made)
+    if (live && made.strength) showFinished(made)
     timer = requestAnimationFrame(loop)
   })
 
@@ -555,19 +578,12 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     async add(name) { await ready; return add(name) },
 
     async change(next) {
-      const before = made, what = ['strength', 'milk', 'syrup', 'topping'].find((key) => next[key] !== before[key])
-      made = next; target = sizes[next.size] ?? 1; now.calm = 0
+      wanted = next; target = sizes[next.size] ?? 1; now.calm = 0
       await ready
-      if (!what) return
-      // stop whatever was pouring, and tidy up if it was cut short
-      jobs.clear(); Object.assign(now, { flow: 0, topFlow: 0, stir: 0, spin: 0, blend: 0, mixTop: 0, stream: null, dust: null, wipe: 0 }); now.jet[3] = 0
-      const cutShort = unfinished; unfinished = true
-      if (what === 'topping') { if (cutShort) await undo(before, [], 0.25); await wipe() }
-      if (what === 'syrup') { if (cutShort || before.syrup !== 'None') await undo(before, ['syrup'], 0.45); setLiquids(next); if (next.syrup !== 'None') await add(next.syrup) }
-      if (what === 'milk') { await undo(before, ['milk']); setLiquids(next); await add(next.milk === 'None' ? 'Water' : next.milk) }
-      if (what === 'strength') { await undo(before, ['milk', 'strength']); await add(base); if (base !== 'Cold brew') await add(next.milk === 'None' ? 'Water' : next.milk) }
-      if (what !== 'syrup' && next.topping !== 'None') await add(next.topping)
-      unfinished = false
+      if (working) return
+      working = true
+      while (alive && waiting()) await make(waiting())
+      working = false
     },
 
     async finish(color = '#3a1a0f') {
