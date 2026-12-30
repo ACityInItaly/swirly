@@ -27,12 +27,18 @@ export const contains = {
   'Choc chip cookies': ['Gluten', 'Dairy', 'Eggs', 'Soy'],
 }
 
+// Both of these take one name, or a list of names
+
 // "has dairy, eggs", or nothing if there is nothing to add
-export function hasText(name) {
-  const others = (contains[name] ?? []).filter((allergen) => allergen !== name)
-  return others.length > 0 ? `has ${others.join(', ').toLowerCase()}` : ''
+export function hasText(names) {
+  const list = [names].flat()
+  const found = allergens.filter(
+    (allergen) =>
+      !list.includes(allergen) && list.some((name) => contains[name]?.includes(allergen)),
+  )
+  return found.length > 0 ? `has ${found.join(', ').toLowerCase()}` : ''
 }
 
-export function isSafe(name, avoid) {
-  return !(contains[name] ?? []).some((allergen) => avoid.includes(allergen))
+export function isSafe(names, avoid) {
+  return ![names].flat().some((name) => contains[name]?.some((has) => avoid.includes(has)))
 }

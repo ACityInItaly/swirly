@@ -2,6 +2,8 @@
   position: relative;
   height: 100dvh;
   overflow: hidden;
+  background: url('../assets/milk-pattern.svg') center / cover;
+  transition: background-color 0.8s;
 }
 
 .making canvas {
@@ -18,56 +20,105 @@
   }
 }
 
-.making-name {
-  position: absolute;
-  top: 22px;
-  left: 20px;
-  width: 145px;
+.paused canvas {
+  animation-play-state: paused;
 }
 
-.making-name strong {
+.making header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px;
+}
+
+.making header p {
+  flex: 1;
+  line-height: 1.2;
+}
+
+.making header strong {
   display: block;
   font: 600 20px/1.15 var(--title);
 }
 
+.pause,
 .skip {
-  position: absolute;
-  top: 22px;
-  right: 20px;
   height: 46px;
-  padding: 0 20px;
   border-radius: 23px;
   background: var(--milk);
   font-weight: 700;
 }
 
+.skip {
+  padding: 0 20px;
+}
+
+.pause {
+  display: grid;
+  place-items: center;
+  width: 46px;
+}
+
+.pause svg {
+  width: 22px;
+  fill: currentcolor;
+}
+
 .making-text {
   position: absolute;
-  right: 20px;
-  bottom: 44px;
-  left: 20px;
+  right: 16px;
+  bottom: 26px;
+  left: 16px;
   text-align: center;
 }
 
 .making-text h1 {
-  font-size: 32px;
+  font-size: 30px;
 }
 
-.dots {
+.making-text p {
+  margin: 6px 0 14px;
+}
+
+.steps {
   display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
+  gap: 6px;
+  justify-content: space-between;
+  padding: 8px;
+  border-radius: 30px;
+  background: var(--milk);
+  list-style: none;
 }
 
-.dot {
-  width: 26px;
-  height: 8px;
-  border-radius: 4px;
-  background: rgb(43 22 16 / 18%);
-  transition: background 0.3s;
+/* The circles shrink when a drink has a lot of steps */
+.steps li {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  max-width: 42px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--oat);
+  color: var(--mocha);
+  transition: 0.4s;
 }
 
-.done {
+.steps .done {
   background: var(--espresso);
+  color: var(--milk);
+}
+
+.steps [aria-current] {
+  background: var(--blue);
+  color: var(--milk);
+}
+
+.step-icon {
+  width: 56%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

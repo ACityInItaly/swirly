@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createCup } from '../pour/pour'
-import { groups, safeUsual } from '../data/options'
+import { isSafe } from '../data/allergens'
+import { groups, safeUsual, toggle } from '../data/options'
 import { drinkPrice, naira } from '../data/prices'
 import Choice from '../components/Choice'
 import Ingredient from '../components/Ingredient'
@@ -36,7 +37,8 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
     cup.current.change(updated)
   }
 
-  function choose(name, option) {
+  function choose(picked, option) {
+    const { name, many } = picked
     const updated = { ...choices }
 
     // If they skipped a step above this one, make that step the usual way
@@ -45,7 +47,7 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
       if (!updated[group.name]) updated[group.name] = usual[group.name]
     }
 
-    updated[name] = option
+    updated[name] = many ? toggle(picked, updated[name] ?? [], option) : option
     update(updated)
   }
 
@@ -58,7 +60,7 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
 
   // If an allergy changed the recipe, say what was swapped
   function swappedFrom(name) {
-    const changed = drink.usual[name] !== usual[name] && choices[name] === usual[name]
+    const changed = !isSafe(drink.usual[name], avoid) && choices[name] === usual[name]
     return changed ? drink.usual[name] : null
   }
 
@@ -79,7 +81,7 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
           title={sizeGroup.title}
           options={sizeGroup.options}
           value={choices.size}
-          onChange={(option) => choose('size', option)}
+          onChange={(option) => choose(sizeGroup, option)}
         />
 
         {isRecipe ? (
@@ -94,7 +96,7 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
                 avoid={avoid}
                 swappedFrom={swappedFrom(group.name)}
                 canRemove={canRemove(group.name)}
-                onChange={(option) => choose(group.name, option)}
+                onChange={(option) => choose(group, option)}
               />
             ))}
           </div>
@@ -107,7 +109,7 @@ export default function Customise({ drink, avoid, onBack, onAdd }) {
               value={choices[group.name]}
               avoid={avoid}
               disabled={needsMilk && ['syrup', 'topping'].includes(group.name)}
-              onChange={(option) => choose(group.name, option)}
+              onChange={(option) => choose(group, option)}
             />
           ))
         )}

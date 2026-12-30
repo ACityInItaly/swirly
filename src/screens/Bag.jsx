@@ -8,7 +8,7 @@ import './Bag.css'
 
 // The parts of a drink that aren't safe for this person
 function unsafeParts({ milk, syrup, topping }, avoid) {
-  return [milk, syrup, topping].filter((part) => !isSafe(part, avoid))
+  return [milk, syrup, ...topping].filter((part) => !isSafe(part, avoid))
 }
 
 export default function Bag({

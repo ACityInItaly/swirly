@@ -16,27 +16,40 @@ export const groups = [
     options: ['Brown sugar', 'Vanilla', 'Caramel', 'Hazelnut', 'Chocolate', 'Strawberry', 'None'],
   },
   {
-    title: 'On top',
+    title: 'On top, as many as you like',
     name: 'topping',
+    many: true,
     options: [
-      'Cinnamon',
-      'Cocoa',
-      'Marshmallows',
       'Whipped cream',
+      'Marshmallows',
       'Chocolate curls',
       'Biscuit crumbs',
+      'Cinnamon',
+      'Cocoa',
       'None',
     ],
   },
 ]
 
+// Toppings are kept in a list, because a drink can have a few. An empty list means none.
+export function isNothing(value) {
+  return value === 'None' || value.length === 0
+}
+
+// Tap a topping to add it, tap it again to take it off
+export function toggle(group, picked, option) {
+  if (option === 'None') return []
+  return group.options.filter((name) => (name === option) !== picked.includes(name))
+}
+
 // The usual way to make a drink, with anything unsafe swapped out
 export function safeUsual(drink, avoid) {
-  const choices = { ...drink.usual }
-  for (const { name, options } of groups) {
-    if (!isSafe(choices[name], avoid)) {
-      choices[name] = options.find((option) => isSafe(option, avoid))
-    }
+  const choices = {}
+  for (const { name, options, many } of groups) {
+    let choice = drink.usual[name]
+    if (!isSafe(choice, avoid)) choice = options.find((option) => isSafe(option, avoid))
+    if (many) choice = choice === 'None' ? [] : [choice]
+    choices[name] = choice
   }
   return choices
 }
@@ -48,14 +61,18 @@ export function nameOf(drink, group, value) {
     if (value === 'None') return `No ${base}`
     return value === 'Regular' ? drink.base : `${value} ${base}`
   }
-  if (group === 'topping') return value === 'None' ? 'Nothing on top' : value
+  if (group === 'topping') {
+    const [first, ...others] = value
+    if (!first) return 'Nothing on top'
+    return [first, ...others.map((name) => name.toLowerCase())].join(', ')
+  }
   return value === 'None' ? `No ${group}` : `${value} ${group}`
 }
 
 // Everything in the drink on one line: "espresso, oat milk, caramel syrup"
 export function listIngredients(drink, choices) {
   return groups
-    .filter((group) => group.name !== 'size' && choices[group.name] !== 'None')
+    .filter((group) => group.name !== 'size' && !isNothing(choices[group.name]))
     .map((group) => nameOf(drink, group.name, choices[group.name]).toLowerCase())
     .join(', ')
 }

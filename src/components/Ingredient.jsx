@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { hasText } from '../data/allergens'
-import { nameOf } from '../data/options'
+import { isNothing, nameOf } from '../data/options'
 import Choice from './Choice'
 import './Ingredient.css'
 
 // One line in a recipe, with a way to change it or take it out
 export default function Ingredient({ drink, group, value, avoid, swappedFrom, canRemove, onChange }) {
   const [isOpen, setIsOpen] = useState(false)
-  const isOut = value === 'None'
+  const isOut = isNothing(value)
 
   function pick(option) {
     onChange(option)
-    setIsOpen(false)
+    // Stay open for toppings, so they can pick another
+    if (!group.many) setIsOpen(false)
   }
 
   return (
@@ -27,14 +28,15 @@ export default function Ingredient({ drink, group, value, avoid, swappedFrom, ca
         </div>
         <div className="ingredient-buttons">
           <button onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen}>
-            {isOut ? 'Add' : 'Change'}
+            {isOpen ? 'Done' : isOut ? 'Add' : 'Change'}
           </button>
-          {!isOut && canRemove && <button onClick={() => pick('None')}>Remove</button>}
+          {!isOut && canRemove && <button onClick={() => onChange('None')}>Remove</button>}
         </div>
       </div>
 
       {isOpen && (
         <Choice
+          title={group.many && 'Pick as many as you like'}
           options={group.options.filter((option) => option !== 'None')}
           value={value}
           avoid={avoid}

@@ -23,7 +23,8 @@ const extras = {
 
 function addUp(choices) {
   let sum = 0
-  for (const choice of Object.values(choices)) {
+  // flat() opens up the list of toppings, so each one is counted
+  for (const choice of Object.values(choices).flat()) {
     sum += extras[choice] ?? 0
   }
   return sum

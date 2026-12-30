@@ -1,53 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { createCup } from '../pour/pour'
 import { cups } from '../data/cups'
+import { getSteps } from '../data/steps'
+import StepIcon from '../components/StepIcon'
 import './Making.css'
-
-// Turns one order into a list of steps, in the order a barista does them
-function getSteps({ drink, choices }) {
-  const { strength, milk, syrup, topping } = choices
-  const iced = drink.type === 'Iced'
-  const steps = []
-
-  const addSyrup = { add: syrup, title: `Pouring in the ${syrup.toLowerCase()}` }
-
-  if (iced && syrup !== 'None') steps.push(addSyrup)
-  if (iced) steps.push({ add: 'Ice', title: 'In goes the ice' })
-  if (strength !== 'None') {
-    steps.push({ add: drink.base, title: `Pouring the ${drink.base.toLowerCase()}` })
-  }
-
-  if (milk !== 'None') {
-    steps.push({ add: milk, title: 'Swirling in the milk' })
-  } else if (drink.base !== 'Cold brew') {
-    steps.push({ add: 'Water', title: 'Topping up with water' })
-  }
-
-  if (!iced && syrup !== 'None') steps.push(addSyrup)
-  if (topping !== 'None') {
-    const isPowder = topping === 'Cinnamon' || topping === 'Cocoa'
-    const start = isPowder ? 'A dusting of' : 'Adding'
-    steps.push({ add: topping, title: `${start} ${topping.toLowerCase()}` })
-  }
-  steps.push({ add: 'Lid', title: 'Lid on, sticker on' })
-  return steps
-}
 
 export default function Making({ item, number, total, onDone }) {
   const canvas = useRef(null)
+  const cup = useRef(null)
   const [steps] = useState(() => getSteps(item))
   const [current, setCurrent] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+  const { title, note, color } = steps[current]
 
   useEffect(() => {
-    const cup = createCup(canvas.current, { ...item, empty: true })
+    const newCup = createCup(canvas.current, { ...item, empty: true })
+    cup.current = newCup
     let open = true
 
     async function makeDrink() {
-      for (const [index, step] of steps.entries()) {
+      for (const [index, { add }] of steps.entries()) {
         if (!open) return
         setCurrent(index)
-        if (step.add === 'Lid') await cup.finish(cups[item.drink.name].lid)
-        else await cup.add(step.add)
+        if (add === 'Cup') await newCup.wait(1.6)
+        else if (add === 'Lid') await newCup.finish(cups[item.drink.name].lid)
+        else await newCup.add(add)
       }
       if (open) onDone()
     }
@@ -57,31 +34,61 @@ export default function Making({ item, number, total, onDone }) {
     // When the screen closes, stop everything
     return () => {
       open = false
-      cup.stop()
+      newCup.stop()
     }
   }, [item, steps, onDone])
 
+  // The strip behind the phone's clock changes colour with the step
+  useEffect(() => {
+    document.body.style.setProperty('--edge', color)
+  }, [color])
+
+  function togglePause() {
+    if (isPaused) cup.current.play()
+    else cup.current.pause()
+    setIsPaused(!isPaused)
+  }
+
   return (
-    <main className="making" style={{ background: item.drink.color }}>
+    <main className={isPaused ? 'making paused' : 'making'} style={{ backgroundColor: color }}>
       <canvas ref={canvas} />
-      <p className="making-name">
-        <strong>
-          {item.quantity > 1 && `${item.quantity} `}
-          {item.drink.name}
-        </strong>
-        {total > 1 && `Drink ${number} of ${total}`}
-      </p>
-      <button className="skip" onClick={onDone}>
-        Skip
-      </button>
+
+      <header>
+        <p>
+          <strong>
+            {item.quantity > 1 && `${item.quantity} `}
+            {item.drink.name}
+          </strong>
+          {total > 1 && `Drink ${number} of ${total}`}
+        </p>
+        <button
+          className="pause"
+          onClick={togglePause}
+          aria-label={isPaused ? 'Carry on' : 'Pause'}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={isPaused ? 'M8 5l11 7-11 7z' : 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z'} />
+          </svg>
+        </button>
+        <button className="skip" onClick={onDone}>
+          Skip
+        </button>
+      </header>
 
       <div className="making-text">
-        <h1>{steps[current].title}</h1>
-        <div className="dots">
+        <h1>{title}</h1>
+        <p>{note}</p>
+        <ol className="steps">
           {steps.map((step, index) => (
-            <span key={step.add} className={index <= current ? 'dot done' : 'dot'} />
+            <li
+              key={step.add}
+              className={index < current ? 'done' : ''}
+              aria-current={index === current ? 'step' : undefined}
+            >
+              <StepIcon name={step.icon} />
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </main>
   )

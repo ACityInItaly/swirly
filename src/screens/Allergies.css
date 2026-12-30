@@ -1,8 +1,16 @@
 .allergies {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   background: var(--latte) url('../assets/milk-pattern.svg') center top / cover;
+}
+
+.allergies > .round-button {
+  position: absolute;
+  top: 22px;
+  left: 20px;
+  background: var(--milk);
 }
 
 .allergies-picture {
@@ -10,7 +18,7 @@
   flex: 1;
   align-items: flex-end;
   justify-content: center;
-  min-height: 170px;
+  min-height: 132px;
   padding: 24px 12px 0;
 }
 
@@ -22,14 +30,32 @@
 .allergies-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 28px 24px 30px;
+  gap: 14px;
+  padding: 24px;
   border-radius: 32px 32px 0 0;
   background: var(--milk);
 }
 
 .allergies-panel h1 {
   font-size: 32px;
+}
+
+.last-time {
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 26px;
+  background: var(--oat);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.last-time button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--milk);
+  font-weight: 700;
 }
 
 .allergens {
@@ -39,8 +65,8 @@
 }
 
 .allergens .pill {
-  min-height: 56px;
-  border-radius: 28px;
+  min-height: 52px;
+  border-radius: 26px;
   font-size: 17px;
 }
 

@@ -4,8 +4,10 @@
 //   cup.change(newChoices)                                          pours whatever changed
 //
 //   const cup = createCup(canvas, { drink, choices, empty: true })  an empty glass
-//   await cup.add('Chocolate')     pours it into whatever is there, then carries on
+//   await cup.add('Chocolate')     brings in the right tool, pours, then carries on
 //   await cup.finish('#3a1a0f')    the lid drops on and the sticker is pressed on
+//   await cup.wait(1)              waits one second
+//   cup.pause() and cup.play()     freeze everything, then carry on from the same place
 //
 //   cup.stop()                     call this when the screen closes
 //
@@ -18,6 +20,7 @@ import lightPicture from './light.webp'
 import icePicture from './ice.webp'
 import lidPicture from './lid.webp'
 import toppingPicture from './toppings.webp'
+import whichPicture from './which.png'
 import latteSticker from './stickers/latte-and-love.webp'
 import icedLatteSticker from './stickers/iced-latte.webp'
 import mochaSticker from './stickers/mocha.webp'
@@ -26,6 +29,9 @@ import cappuccinoSticker from './stickers/cappuccino.webp'
 import matchaSticker from './stickers/iced-matcha.webp'
 import americanoSticker from './stickers/americano.webp'
 import coldBrewSticker from './stickers/cold-brew.webp'
+
+// every picture in the tools folder, by name: { './tools/milk.webp': '/the/address.webp' }
+const toolPictures = import.meta.glob('./tools/*.webp', { eager: true, import: 'default' })
 
 const stickers = {
   'Latte & Love': latteSticker, 'Iced latte': icedLatteSticker, Mocha: mochaSticker, 'Iced caramel': caramelSticker,
@@ -52,13 +58,26 @@ const liquids = {
   Strawberry: { absorb: [1.5, 190, 95], scatter: 27, weight: 2.5, stream: 0.018, rise: 0.1, time: 2.6 },
 }
 const milks = ['Whole', 'Skimmed', 'Oat', 'Almond', 'Soy', 'Coconut', 'Water']
-const toppings = { Cinnamon: '#7d3010', Cocoa: '#3a1c10' }
-// toppings that sit on the drink: where each one's picture is in toppings.webp
-const pieces = { 'Whipped cream': [0, 0], Marshmallows: [1, 0], 'Chocolate curls': [0, 1], 'Biscuit crumbs': [1, 1] }
+const powders = { Cinnamon: '#7d3010', Cocoa: '#3a1c10' }
+const CREAM = 'Whipped cream'
+// where each topping's picture is in toppings.webp, sitting on the drink or sitting on the cream
+const cells = { [CREAM]: [0, 0], Marshmallows: [1, 0], 'Chocolate curls': [2, 0], 'Biscuit crumbs': [0, 1] }
+const creamCells = { Marshmallows: [1, 1], 'Chocolate curls': [2, 1], 'Biscuit crumbs': [0, 2], Cinnamon: [1, 2], Cocoa: [2, 2] }
+// where each piece lands, so they can fall one after another. which.png says which piece is which.
+const places = {
+  '1,0': [[0.237, 0.667], [0.711, 0.705], [0.599, 0.544], [0.295, 0.787], [0.736, 0.57], [0.474, 0.686], [0.817, 0.694], [0.651, 0.798], [0.432, 0.58], [0.572, 0.644], [0.384, 0.513], [0.477, 0.845]],
+  '2,0': [[0.502, 0.649], [0.377, 0.674], [0.509, 0.63], [0.725, 0.737], [0.645, 0.751], [0.282, 0.67], [0.361, 0.711], [0.556, 0.532], [0.614, 0.767], [0.578, 0.576], [0.473, 0.757], [0.54, 0.644]],
+  '0,1': [[0.494, 0.735], [0.668, 0.659], [0.606, 0.699], [0.499, 0.783], [0.382, 0.698], [0.464, 0.718], [0.455, 0.653], [0.658, 0.751], [0.317, 0.746], [0.463, 0.814], [0.526, 0.666], [0.611, 0.724]],
+  '1,1': [[0.293, 0.466], [0.572, 0.583], [0.689, 0.248], [0.571, 0.198], [0, 0], [0.403, 0.238], [0.515, 0.125], [0.231, 0.388], [0, 0], [0, 0], [0, 0], [0, 0]],
+  '2,1': [[0.524, 0.114], [0.35, 0.227], [0.661, 0.235], [0.517, 0.411], [0.485, 0.306], [0.326, 0.279], [0, 0], [0.629, 0.568], [0, 0], [0.438, 0.59], [0.539, 0.198], [0.289, 0.454]],
+  '0,2': [[0.385, 0.392], [0.499, 0.475], [0.651, 0.309], [0.37, 0.376], [0.311, 0.357], [0.418, 0.315], [0.448, 0.447], [0.603, 0.456], [0.431, 0.38], [0.541, 0.449], [0.634, 0.417], [0.575, 0.527]],
+}
 
 const FLOOR = 0.078 // height of the inside bottom of the glass
 const BOX = [1.24, 1.8] // width and height of the front simulation, in cup units
 const DISC = 1.3 // width of the surface simulation
+const SPOUT = 2.13 // how high the tools pour from, just above the rim
+const PIN = [0.32, 0.1579] // where the spout is on every tool's picture
 
 const vertex = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -183,12 +202,12 @@ const programs = {
 const picture = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 uv; out vec4 o;
-uniform sampler2D SIDE, TOP, GLASS, LIGHT, ICE, STICKER, LID, PIECES;
-uniform vec4 piece; uniform float piped;
+uniform sampler2D SIDE, TOP, GLASS, LIGHT, ICE, STICKER, LID, PIECES, WHICH;
+uniform vec4 topped[7]; uniform vec2 land_[12], from; uniform float piped, falling, fall, twin;
 uniform vec4 frame; uniform vec2 screen;
 uniform float L, foam, T, busy, stick, lidDrop, lidOn;
 uniform vec3 absorb[4]; uniform float scatter[4];
-uniform vec4 stream, cubes[6]; uniform vec3 streamColor, lidColor, dustColor; uniform vec2 land; uniform float coil;
+uniform vec4 stream, cubes[6]; uniform vec3 streamColor, lidColor, dustColor, dustColor2; uniform float dustMix; uniform vec2 land; uniform float coil;
 const vec3 EYE = vec3(0, -7.97378, 4.30162); const float A = .5165, B = .1045;
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); } vec3 out_(vec3 c) { return pow(max(c, 0.), vec3(1. / 2.2)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -239,7 +258,7 @@ void main() {
     vec3 tan_ = mix(body, vec3(.62, .36, .17), .55);
     vec3 c = mix(body, foam > .004 ? tan_ : crema, clamp(k.r, 0., 1.) * (.86 + .14 * grain));
     c = mix(c, milk, smoothstep(.12, .75, k.g)); c = mix(c, blendColor(vec4(0, .15, absorb[2].x > 1. ? 1. : 0., absorb[3].x > 1. ? 1. : 0.)), clamp(k.b, 0., 1.) * .92);
-    float dust = smoothstep(.25, .7, k.a + (grain - .5) * .35 * step(.03, k.a)); c = mix(c, dustColor * (.7 + .6 * hash(floor(surf.xy * 300.))), dust * .95);
+    float dust = smoothstep(.25, .7, k.a + (grain - .5) * .35 * step(.03, k.a)); vec2 grain_ = floor(surf.xy * 110.); c = mix(c, (hash(grain_ + 5.) < dustMix ? dustColor2 : dustColor) * (.7 + .6 * hash(floor(surf.xy * 300.))), dust * .95);
     float cover = clamp(k.r * .9 + k.g + k.b * .3, 0., 1.);
     vec3 n = normalize(vec3(-tilt * (1. - cover * .6), 1.)), ref = reflect(ray, n);
     vec2 w = vec2(ref.x / ref.y, ref.z / ref.y); float pane = smoothstep(-.62, -.56, w.x) * smoothstep(.02, -.04, w.x) * smoothstep(.22, .27, w.y) * smoothstep(.66, .60, w.y) * (1. - smoothstep(.012, .004, abs(w.x + .29)) * .8);
@@ -254,16 +273,25 @@ void main() {
     vec2 at = vec2(float(i % 3), float(i / 3)), q = (f - vec2(cubes[i].z, cubes[i].w - cubes[i].y)) / vec2(.32, .256);
     if (q.x > .01 && q.x < .99 && q.y > .01 && q.y < .99) { vec4 c = texture(ICE, (at + q) / vec2(3, 2)); if (side) c *= i > 3 ? 0. : .88; else if (top && i < 4) c *= .5; if (side || top) c.rgb = out_(dark * c.a + clear * lin(c.rgb / max(c.a, .01))) * c.a; col = over(c, col); }
   }
-  // something sitting on top: marshmallows, curls, crumbs or cream
-  if (piece.w > 0.) {
-    vec2 q = (f - vec2(.10, .02 - piece.z)) / vec2(.80, .40);
-    if (q.x > 0. && q.x < 1. && q.y > .004 && q.y < .996) { vec4 c = texture(PIECES, (piece.xy + q) / 2.) * piece.w; if (piped < 1.) c *= smoothstep(-.05, .02, piped * 1.08 - (.94 - q.y) + .03 * sin(q.x * 9. + T * 9.)); col = over(c, col); }
+  // everything sitting on top: cream, marshmallows, curls, crumbs
+  for (int i = 0; i < 7; i++) if (topped[i].w > 0.) {
+    vec2 q = (f - vec2(.10, .02 - topped[i].z)) / vec2(.80, .40); vec4 c = vec4(0);
+    if (float(i) == falling) for (int n = 0; n < 12; n++) {
+      // each piece leaves the jar a little after the one before it
+      float t = clamp(fall * 1.75 - float(n) * .068, 0., 1.); if (t <= 0.) continue;
+      vec2 p = q - (from - land_[n]) * vec2(1. - t, 1. - t * t); if (p.x < 0. || p.x > 1. || p.y < .004 || p.y > .996) continue;
+      if (abs(textureLod(WHICH, (topped[i].xy + p) / 3., 0.).r * 12.75 - float(n + 1)) < .5) c = over(textureLod(PIECES, (topped[i].xy + p) / 3., 0.), c);
+    } else if (q.x > 0. && q.x < 1. && q.y > .004 && q.y < .996) {
+      c = textureLod(PIECES, (topped[i].xy + q) / 3., 0.);
+      if (i == 0 && piped < 1.) c *= smoothstep(-.05, .02, piped * 1.08 - (.94 - q.y) + .03 * sin(q.x * 9. + T * 9.));
+    }
+    col = over(c * topped[i].w, col);
   }
   // the falling stream
   if (stream.x > 0.) {
     float t = (land.y - EYE.y) / ray.y; vec3 at = EYE + ray * t; float h = at.z - L;
     float bend = coil * exp(-h * 7.) * cos(at.z * 34. + T * 17.) + .006 * sin(at.z * 5. + T * 6.);
-    float w = stream.x * (1. + .5 * exp(-h * 16.) + .35 * smoothstep(0., 2., h)) * (1. + .09 * sin(at.z * 13. + T * 30.) + .05 * sin(at.z * 29. + T * 47.)), x = (at.x - land.x - bend) / w;
+    float w = stream.x * (1. + .5 * exp(-h * 16.) + .35 * smoothstep(0., 2., h)) * (1. + .09 * sin(at.z * 13. + T * 30.) + .05 * sin(at.z * 29. + T * 47.)), x = ((twin > 0. ? (at.x > land.x ? 1. : -1.) * (abs(at.x - land.x) - twin) : at.x - land.x) - bend) / w;
     float aa = fwidth(x), body = smoothstep(1., 1. - aa * 1.6, abs(x)) * step(h, 6.) * smoothstep(stream.z - .02, stream.z, at.z) * smoothstep(stream.y + .03, stream.y, at.z) * smoothstep(-.006, .006, h + w * .42 * sqrt(max(1. - x * x, 0.)));
     vec3 c = streamColor * (.62 + .62 * smoothstep(1., -.7, x)) * (1. - .45 * pow(abs(x), 4.));
     c += vec3(1, .97, .92) * (.62 * smoothstep(.17, .04, abs(x + .46)) + .28 * smoothstep(.10, .02, abs(x - .66))) * (.7 + .3 * sin(at.z * 9. + T * 22.));
@@ -295,10 +323,20 @@ const speck = `#version 300 es
 precision highp float; in float shade; out vec4 o; uniform vec3 color; uniform float stamp;
 void main() { vec2 p = gl_PointCoord - .5; float a = smoothstep(.5, .3, length(p)); o = stamp > .5 ? vec4(0, 0, 0, a) : vec4(color * (.55 + .7 * shade), 1) * a; }`
 
+// a tool, turned around its spout
+const hold = `#version 300 es
+in vec2 p; out vec2 uv; uniform vec4 box; uniform vec2 pin, screen; uniform float turn;
+void main() { uv = p * .5 + .5; vec2 q = (uv - pin) * box.zw; float c = cos(turn), s = sin(turn); gl_Position = vec4((box.xy + vec2(q.x * c - q.y * s, q.x * s + q.y * c)) / screen * 2. - 1., 0, 1); }`
+const tool = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D TOOL; uniform float show;
+void main() { if (uv.x > 1. || uv.y > 1.) discard; o = texture(TOOL, vec2(uv.x, 1. - uv.y)) * show; }`
+
 const sizes = { Small: 0.85, Medium: 1, Large: 1.13 }
 const load = (src) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src })
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const toLinear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2)
+const slug = (name) => name.toLowerCase().replaceAll(' ', '-')
+const listOf = (topping) => (Array.isArray(topping) ? topping : topping && topping !== 'None' ? [topping] : [])
 const colorOf = (l) => l.absorb.map((a) => { const k = a / l.scatter; return 1 + k - Math.sqrt(k * k + 2 * k) })
 const bounce = (x) => (x < 0.6 ? (x / 0.6) ** 2 : 1 - 0.11 * Math.sin(((x - 0.6) / 0.4) * Math.PI) * (1.6 - x))
 // where each ice cube's picture sits (left, top)
@@ -311,7 +349,8 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   if (!works) {
     // no graphics chip to use: show the ordinary picture instead
     canvas.style.background = `url(${drink.image}) center / contain no-repeat`
-    return { change() {}, add: () => new Promise((r) => setTimeout(r, 1200)), finish: () => new Promise((r) => setTimeout(r, 800)), stop() {} }
+    const wait = (seconds) => new Promise((r) => setTimeout(r, seconds * 1000))
+    return { change() {}, add: () => wait(1.2), finish: () => wait(0.8), wait, pause() {}, play() {}, stop() {} }
   }
 
   /* ----- setting up the graphics chip ----- */
@@ -329,7 +368,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   }
   const run = {}
   for (const name in programs) run[name] = compile(vertex, simulation + programs[name])
-  const draw = compile(vertex, picture), dots = compile(specks, speck)
+  const draw = compile(vertex, picture), dots = compile(specks, speck), arm = compile(hold, tool)
   const quad = gl.createVertexArray(), corners = gl.createBuffer(), cloud = gl.createVertexArray(), grains = gl.createBuffer()
   gl.bindVertexArray(quad); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
   gl.bindVertexArray(cloud); gl.bindBuffer(gl.ARRAY_BUFFER, grains); const spot = gl.getAttribLocation(dots.p, 'a'); gl.enableVertexAttribArray(spot); gl.vertexAttribPointer(spot, 4, gl.FLOAT, false, 0, 0)
@@ -363,8 +402,8 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   /* ----- what is in the cup right now ----- */
   const now = {
-    level: FLOOR, foam: 0, amounts: [0, 0, 0, 0], T: 0, stir: 0, spin: 0, blend: 0, mixTop: 0, stream: null, busy: 0, cubes: [0, 0, 0, 0, 0, 0], stick: 0, lid: -1, piece: null, drop: 1, piped: 1, show: 1, size: sizes[choices.size] ?? 1, lidColor: [0.05, 0.02, 0.01], dust: null, dustColor: [0.2, 0.05, 0.01],
-    mix: [liquids.Espresso, liquids.Whole, { absorb: [0, 0, 0], scatter: 0, weight: 0 }, { absorb: [0, 0, 0], scatter: 0, weight: 0 }], hot: !iced, jet: [0.5, 0.3, 0.07, 0], land: [0, 0], flow: 0, rise: 0, paint: [0, 0, 0, 0], topPaint: [0, 0, 0, 0], topFlow: 0, topSize: 0.08, calm: 0,
+    level: FLOOR, foam: 0, amounts: [0, 0, 0, 0], T: 0, stir: 0, spin: 0, blend: 0, mixTop: 0, stream: null, busy: 0, cubes: [0, 0, 0, 0, 0, 0], stick: 0, lid: -1, on: [], powders: [], piped: 1, tool: null, spout: SPOUT, near: empty ? 1.28 : 1, size: sizes[choices.size] ?? 1, lidColor: [0.05, 0.02, 0.01], dust: null, dustColor: [0.2, 0.05, 0.01], dustColor2: [0.2, 0.05, 0.01], dustMix: 0,
+    mix: [liquids.Espresso, liquids.Whole, { absorb: [0, 0, 0], scatter: 0, weight: 0 }, { absorb: [0, 0, 0], scatter: 0, weight: 0 }], hot: !iced, jet: [0.5, 0.3, 0.07, 0], land: [0, 0], flow: 0, rise: 0, paint: [0, 0, 0, 0], topPaint: [0, 0, 0, 0], topFlow: 0, topSize: 0.08, calm: 0, still: 0,
   }
   const jobs = new Set()
   const during = (seconds, each) => new Promise((done) => jobs.add({ t: 0, seconds, each, done }))
@@ -398,12 +437,23 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   const pictures = {}
   let alive = true, last = 0, timer = 0, frames = 0, pace = 0.016, sharpness = Math.min(2, window.devicePixelRatio || 1)
-  const ready = Promise.all(Object.entries({ GLASS: glassPicture, LIGHT: lightPicture, ICE: icePicture, STICKER: stickers[drink.name] ?? latteSticker, LID: lidPicture, PIECES: toppingPicture }).map(async ([name, src]) => {
+  const ready = Promise.all(Object.entries({ GLASS: glassPicture, LIGHT: lightPicture, ICE: icePicture, STICKER: stickers[drink.name] ?? latteSticker, LID: lidPicture, PIECES: toppingPicture, WHICH: whichPicture }).map(async ([name, src]) => {
     const image = await load(src), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t)
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, name !== 'LIGHT'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, name !== 'LIGHT' && name !== 'WHICH'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, name === 'WHICH' ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, name === 'WHICH' ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
     if (name === 'STICKER') { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR) }
     pictures[name] = { t }
+  }))
+
+  // the tools this drink needs
+  const tools = {}
+  const needed = live ? [] : [...(iced ? ['Ice', 'Ice empty'] : []), base, 'Milk', 'Water', choices.syrup, ...listOf(choices.topping)]
+  const toolsReady = Promise.all(needed.map(async (name) => {
+    const src = toolPictures[`./tools/${slug(name ?? '')}.webp`]; if (!src) return
+    const image = await load(src), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    tools[name] = { t, shape: image.height / image.width }
   }))
 
   function step(dt) {
@@ -411,50 +461,93 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     for (const job of [...jobs]) { job.t += dt; job.each(Math.min(1, job.t / job.seconds), dt); if (job.t >= job.seconds) { jobs.delete(job); job.done() } }
     now.busy += ((now.flow ? 1 : 0) - now.busy) * Math.min(1, dt * 6)
     now.calm = now.flow || now.stir || now.blend || jobs.size || now.dust ? 0 : now.calm + dt
-    if (now.level > FLOOR + 0.004 && now.calm < 5) { fluid(front, dt); fluid(surface, dt) }
+    // the liquid only swirls for a few seconds after something is poured, stirred or taken out
+    now.still = now.flow || now.stir || now.blend || now.mixTop || now.wipe || now.rise ? 0 : now.still + dt
+    if (now.level > FLOOR + 0.004 && now.still < 3.5) { fluid(front, dt); fluid(surface, dt) }
     now.level += now.rise * dt
     const d = now.dust
-    if (d) { const landed = []; for (const g of d.grains) if (!g.done && d.t > g.at + 0.42) { g.done = true; landed.push(g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1) } sprinkle(landed, surface.d.a, 3.3, [0, 0, 0], 1) }
+    if (d && !d.high) { const landed = []; for (const g of d.grains) if (!g.done && d.t > g.at + 0.42) { g.done = true; landed.push(g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1) } sprinkle(landed, surface.d.a, 3.3, [0, 0, 0], 1) }
   }
 
   function paintPicture() {
     const scale = sharpness, w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
-    // the glass grows from its base, a little more in height than in width, like real cup sizes
-    const room = live ? Math.min(w * 0.8, h * 0.68) : Math.min(w * 1.14, h * 0.62), width = room * now.size ** 0.72, height = room * 1.25 * now.size
-    const frame = [(w - width) / 2, h * (live ? 0.09 : 0.19) - height * 0.02, width, height], s = now.stream
+    // the glass grows from its base, a little more in height than in width, like real cup sizes.
+    // when it's being made, leave room above for the tools and below for the steps
+    const free = h - 276 * scale, room = live ? Math.min(w * 0.8, h * 0.68) : Math.min(w * 1.05, free / 1.72) * now.near, width = room * now.size ** 0.72, height = room * 1.25 * now.size
+    const frame = [(w - width) / 2, (live ? h * 0.09 : 196 * scale) - height * (live ? 0.02 : 0.06), width, height], s = now.stream
     const lift = ((now.level - 1.5) * 0.92718) / 8.4 / 0.288
     pass(draw, null, {
       SIDE: front.d.a, TOP: surface.d.a, ...pictures, frame, screen: [w, h], L: now.level, foam: now.foam, T: now.T, busy: now.busy, stick: now.stick, lidOn: now.lid >= 0 ? 1 : 0, lidDrop: now.lid >= 0 ? (1 - bounce(now.lid)) * 0.75 : 0, lidColor: now.lidColor, dustColor: now.dustColor,
-      absorb: now.mix.map((m) => m.absorb), scatter: now.mix.map((m) => m.scatter), land: now.land, coil: s ? s.coil : 0, streamColor: s ? s.color : [0, 0, 0], stream: s ? [s.width, s.tail, s.head, 1] : [0, 0, 0, 0],
-      piece: now.piece ? [...now.piece, ((now.level - 1.57) * 0.92718) / 8.4 / 0.288 + (1 - bounce(now.drop)) * 0.95, now.show] : [0, 0, 0, 0], piped: now.piped,
-      cubes: now.cubes.map((c, i) => [c > 0 ? 1 : 0, (1 - bounce(Math.min(1, c))) * 0.95 + (i > 3 ? Math.max(lift, -0.12) + Math.sin(now.T * 1.4 + i) * 0.0015 : 0), icePlaces[i][0], icePlaces[i][1]]),
+      absorb: now.mix.map((m) => m.absorb), scatter: now.mix.map((m) => m.scatter), land: now.land, coil: s ? s.coil : 0, streamColor: s ? s.color : [0, 0, 0], stream: s ? [s.width, s.tail, s.head, s.solid] : [0, 0, 0, 0],
+      topped: Array.from({ length: 7 }, (_, i) => { const p = now.on[i]; return p ? [...p.cell, ((now.level - 1.57) * 0.92718) / 8.4 / 0.288, p.show] : [0, 0, 0, 0] }), piped: now.piped, twin: s ? s.twin : 0, dustColor2: now.dustColor2, dustMix: now.dustMix,
+      falling: now.on.findIndex((p) => p.fall < 1), fall: now.on.find((p) => p.fall < 1)?.fall ?? 1, land_: places[now.on.find((p) => p.fall < 1)?.cell] ?? places['1,0'], from: live ? [0.5, -1.3] : [0.5, (1 - project(0, 0, now.spout)[1] - 0.02 + ((now.level - 1.57) * 0.92718) / 8.4 / 0.288) / 0.4],
+      cubes: now.cubes.map((c, i) => { const [x, y] = icePlaces[i], t = bounce(Math.min(1, c)), k = live ? 1 : Math.min(1, c * 1.6); return [c > 0 ? 1 : 0, (1 - t) * (live ? 0.95 : y - (1 - project(0, 0, SPOUT)[1]) + 0.2) + (i > 3 ? Math.max(lift, -0.12) + Math.sin(now.T * 1.4 + i) * 0.0015 : 0), 0.34 + (x - 0.34) * k, y] }),
     })
-    const d = now.dust
+    const d = now.dust, top = live ? 3.3 : now.spout, spread = live ? 0.35 : 0.24
     if (d) {
       const falling = []
-      for (const g of d.grains) { const t = (d.t - g.at) / 0.42; if (t <= 0 || g.done) continue; const [px, py] = project(g.x * (0.35 + 0.65 * t), g.y, 3.3 + (now.level - 3.3) * t * t); falling.push((frame[0] + px * width) / w, (frame[1] + py * height) / h, g.size, g.shade) }
-      sprinkle(falling, null, width / 210, now.dustColor.map((c) => c ** 0.4545), 0)
+      for (const g of d.grains) {
+        const t = (d.t - g.at) / 0.42; if (t <= 0 || t >= 1 || g.done) continue
+        const low = now.level + (d.high ? Math.max(0, 0.58 - Math.hypot(g.x, g.y)) : 0), [px, py] = project(g.x * (spread + (1 - spread) * t), g.y * t, top + (low - top) * t * t)
+        falling.push((frame[0] + px * width) / w, (frame[1] + py * height) / h, g.size, g.shade)
+      }
+      sprinkle(falling, null, width / 210, d.color.map((c) => c ** 0.4545), 0)
+    }
+    const held = now.tool
+    if (held && tools[held.name]) {
+      const [px, py] = project(now.land[0], now.land[1], now.spout), wide = room * 1.278, put = (name, show) => {
+        const { t, shape } = tools[name]
+        gl.useProgram(arm.p); set(arm.u, { TOOL: { t }, box: [frame[0] + px * width + held.x * room, frame[1] + py * height + held.y * room, wide, wide * shape], pin: PIN, screen: [w, h], turn: held.turn, show })
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.bindVertexArray(quad); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND)
+      }
+      if (held.name === 'Ice' && tools['Ice empty']) put('Ice empty', 1)
+      put(held.name, 1 - held.used)
     }
   }
 
-  let target = now.size, grow = 0
+  let target = now.size, grow = 0, paused = false
   const speed = live ? 1.5 : 1 // the customise screen pours a bit quicker
 
   function loop(time) {
     if (!alive) return
     timer = requestAnimationFrame(loop)
     const passed = Math.min(0.05, (time - last) / 1000 || 0.016); last = time
+    if (paused) { if (canvas.width !== Math.round(canvas.clientWidth * sharpness)) paintPicture(); return }
     // on a slower phone, draw a little less sharply so it stays smooth
     pace += (passed - pace) * 0.05; if (++frames > 45 && pace > 0.03 && sharpness > 1) { sharpness = 1; frames = 0 }
     // the glass grows and shrinks with a tiny spring
     grow += ((target - now.size) * 210 - grow * 21) * passed; now.size += grow * passed
     if (live && now.calm > 6 && Math.abs(target - now.size) < 0.0005 && frames > 30 && canvas.width === Math.round(canvas.clientWidth * sharpness)) return // nothing is moving, so save the battery
     // pour faster when more is waiting, and faster still if this choice has already been changed
-    const hurry = !live || !working ? 1 : current && wanted[current] !== made[current] ? 3 : waiting() ? 1.6 : 1
+    const hurry = !live || !working ? 1 : current && differs(current) ? 3 : waiting() ? 1.6 : 1
     const steps = Math.ceil((passed * speed * hurry) / 0.02)
     for (let i = 0; i < steps; i++) step((passed * speed * hurry) / steps)
     paintPicture()
+  }
+
+  /* ----- the tools ----- */
+  // how far each one is turned, and how high it's held, before it starts to pour
+  const tilts = { Milk: [-0.75, 0.3], Water: [-0.6, 0.34], Matcha: [-0.7, 0.26], 'Cold brew': [-1, 0.42], Ice: [-0.4, 0.2], Marshmallows: [-1, 0.42], 'Chocolate curls': [-1, 0.42], 'Biscuit crumbs': [-1, 0.42] }
+
+  // it comes in from the side, then tips
+  async function bring(name) {
+    if (!tools[name]) return
+    const [turn, up] = tilts[name] ?? [0, 0], held = (now.tool = { name, x: 1.3, y: 0.3, turn, used: 0 }), near = now.near
+    now.land = [0, 0]; now.spout = SPOUT + (hasCream() ? 0.25 : 0) // clear of the cream
+    await during(up ? 1.05 : 0.7, (t) => {
+      const come = 1 - Math.min(1, t / (up ? 0.6 : 1)), tip = up ? smooth(0.45, 1, t) : 1
+      now.near = near + (1 - near) * smooth(0, 0.7, t)
+      held.x = 1.3 * come ** 3; held.y = 0.25 * come ** 3 + up * (1 - tip); held.turn = turn * (1 - tip)
+    })
+  }
+
+  // and goes back the way it came
+  async function away() {
+    const held = now.tool; if (!held) return
+    const [turn, up] = tilts[held.name] ?? [0, 0], { x, y } = held
+    await during(up ? 0.8 : 0.6, (t) => { const tip = smooth(0, up ? 0.55 : 0.01, t), go = smooth(up ? 0.3 : 0, 1, t) ** 1.4; held.turn = turn * tip; held.y = y + up * tip + 0.25 * go; held.x = x + 1.4 * go })
+    if (now.tool === held) now.tool = null
   }
 
   /* ----- pouring ----- */
@@ -465,9 +558,11 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     now.mix[channel] = liquid
     const paint = [0, 0, 0, 0]; paint[channel] = 1; now.paint = paint
     if (first) for (const s of [front.d.a, front.d.b]) { gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.clearColor(...paint); gl.clear(gl.COLOR_BUFFER_BIT) }
-    const s = (now.stream = { width: liquid.stream, color: colorOf(liquid).map((c) => Math.min(0.9, c * 0.95)), tail: 5, head: 5, coil: isSyrup ? 0.045 : 0 })
+    const top = live ? 5 : SPOUT
+    if (!live) await bring(milks.includes(name) && name !== 'Water' ? 'Milk' : name)
+    const s = (now.stream = { twin: !live && name === 'Espresso' ? 0.108 : 0, solid: name === 'Water' ? 0.5 : 1, width: liquid.stream * (!live && name === 'Espresso' ? 0.72 : 1), color: name === 'Water' ? [0.5, 0.68, 0.8] : colorOf(liquid).map((c) => Math.min(0.9, c * 0.95)), tail: top, head: top, coil: isSyrup ? 0.045 : 0 })
     now.land = [0, 0]
-    await during(0.34, (t) => { s.head = 5 + (now.level - 5) * t * t })
+    await during(0.34, (t) => { s.head = top + (now.level - top) * t * t })
     await during(liquid.time, (t, dt) => {
       const speed = volume / liquid.time
       now.rise = speed + (foam - foamFrom > 0 && t > 0.45 ? (foam - foamFrom) / (liquid.time * 0.55) : 0)
@@ -486,7 +581,8 @@ export function createCup(canvas, { drink, choices, empty = false }) {
       else if (liquid.crema) { now.topPaint = [0.95 * liquid.crema, 0, 0, 0]; now.topSize = 0.3; now.topFlow = 3; now.topAverage = [0.9 * liquid.crema, 0, 0, 0]; now.mixTop = 0.8 }
     })
     now.flow = 0; now.topFlow = 0; now.jet[3] = 0; now.mixTop = 0; now.spin = 0
-    during(0.3, (t) => { s.tail = 5 + (now.level - 5) * t * t; if (t >= 1 && now.stream === s) now.stream = null })
+    during(0.3, (t) => { s.tail = top + (now.level - top) * t * t; if (t >= 1 && now.stream === s) now.stream = null })
+    away()
     if (isSyrup && !first && now.hot) {
       // stir it through
       await during(2.6, (t) => { now.stir = Math.sin(t * Math.PI) * 1.1; now.spin = Math.sin(t * Math.PI) * (now.foam ? 0.9 : 5); now.blend = t > 0.35 ? 2.2 * t : 0; now.mixTop = now.foam ? 0 : 1.6; now.topAverage = [0.5, 0, 0, 0] })
@@ -499,7 +595,9 @@ export function createCup(canvas, { drink, choices, empty = false }) {
   }
 
   async function ice() {
-    await Promise.all(now.cubes.map(async (_, i) => { await during(0.01 + i * 0.2, () => {}); await during(0.62, (t) => { now.cubes[i] = Math.max(t, 0.001) }) })); await during(0.4, () => {})
+    if (!live) await bring('Ice')
+    during(1.2, (t) => { if (now.tool) { now.tool.used = smooth(0.1, 0.9, t); now.tool.turn = 0.16 * smooth(0, 0.6, t) } })
+    await Promise.all(now.cubes.map(async (_, i) => { await during(0.01 + i * 0.2, () => {}); await during(0.62, (t) => { now.cubes[i] = Math.max(t, 0.001) }) })); away(); await during(0.5, () => {})
   }
 
   function grainsFor(count) {
@@ -507,20 +605,58 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     return Array.from({ length: count }, () => { const a = Math.random() * 6.283, r = R * 0.8 * Math.random() ** 0.72; return { x: Math.cos(a) * r, y: Math.sin(a) * r, at: Math.random() ** 0.9 * 1.7, size: 1.3 + Math.random() ** 2 * 2.6, shade: Math.random() } })
   }
 
+  const hasCream = () => now.on.some((p) => p.name === CREAM)
+
+  // two powders on one drink share the top between them
   async function dust(name) {
-    now.dustColor = toLinear(toppings[name])
-    now.dust = { t: 0, grains: grainsFor(1300) }
-    await during(2.3, (t, dt) => { now.dust.t += dt }); now.dust = null; await during(0.4, () => {})
+    const color = toLinear(powders[name]), high = hasCream(), second = !high && now.powders.length > 0, held = now.tool
+    const layer = high ? { name, cell: creamCells[name], show: 0, fall: 1 } : null
+    if (high) now.on.push(layer)
+    else { now.powders.push(name); if (second) now.dustColor2 = color; else { now.dustColor = color; now.dustMix = 0 } }
+    now.dust = { t: 0, grains: grainsFor(high ? 700 : 1300), color, high }
+    await during(2.3, (t, dt) => {
+      now.dust.t += dt
+      if (layer) layer.show = smooth(0.15, 0.95, t)
+      if (second) now.dustMix = 0.5 * smooth(0.1, 0.9, t)
+      if (held) { held.x = 0.05 * Math.sin(now.T * 4); held.y = 0.03 * Math.sin(now.T * 22); held.turn = 0.07 * Math.sin(now.T * 22 + 0.6) }
+    })
+    now.dust = null; away(); await during(0.4, () => {})
   }
 
-  // cream is piped from the bottom up; everything else drops in
-  async function putOn(name) {
-    now.piece = pieces[name]; now.show = 1
-    if (name === 'Whipped cream') { now.drop = 1; now.piped = 0; await during(1.9, (t) => { now.piped = t * t * (3 - 2 * t) }) }
-    else { now.piped = 1; now.drop = 0; await during(0.8, (t) => { now.drop = t }) }
-    now.piped = 1; await during(0.4, () => {})
+  // the can goes round and round, and the cream grows under it
+  async function pipe() {
+    const held = now.tool
+    if (held) await during(0.3, (t) => { now.spout = SPOUT + (now.level + 0.1 - SPOUT) * t; now.land = [0.29 * t, 0.29 * t] })
+    now.on.unshift({ name: CREAM, cell: cells[CREAM], show: 1, fall: 1 }); now.piped = 0
+    await during(held ? 2.8 : 1.9, (t) => {
+      const k = held ? t : t * t * (3 - 2 * t), turn = k * 22.3 + 0.8, far = 0.4 * (1 - k ** 1.15) + 0.02
+      now.piped = k; if (held) { now.land = [Math.cos(turn) * far, Math.sin(turn) * far]; now.spout = now.level + 0.1 + 0.56 * k }
+    })
+    now.piped = 1; away(); await during(0.4, () => {})
   }
-  const takeOff = () => during(0.3, (t) => { now.show = 1 - t }).then(() => { now.piece = null; now.show = 1 })
+
+  // everything else drops in, piece by piece
+  async function drop(name) {
+    const layer = { name, cell: (hasCream() ? creamCells : cells)[name], show: 1, fall: 0 }, held = now.tool
+    now.on.push(layer)
+    await during(1.25, (t) => { layer.fall = Math.min(0.999, t); if (held) { held.turn = 0.05 * Math.sin(now.T * 26); held.y = 0.012 * Math.sin(now.T * 26) } })
+    layer.fall = 1; away(); await during(0.4, () => {})
+  }
+
+  async function putOn(name) {
+    if (!live) await bring(name)
+    if (powders[name]) return dust(name)
+    return name === CREAM ? pipe() : drop(name)
+  }
+
+  async function takeOff(names) {
+    const layers = now.on.filter((p) => names.includes(p.name)), gone = now.powders.filter((name) => names.includes(name)), from = now.dustMix
+    const left = now.powders.filter((name) => !names.includes(name)), goal = left.length && now.powders.indexOf(left[0]) === 1 ? 1 : 0
+    if (gone.length && !left.length) now.wipe = 9
+    if (layers.length || gone.length) await during(0.35, (t) => { for (const p of layers) p.show = 1 - t; if (left.length && gone.length) now.dustMix = from + (goal - from) * t })
+    now.wipe = 0; now.on = now.on.filter((p) => !layers.includes(p)); now.powders = left
+    if (left.length && gone.length) { now.dustColor = toLinear(powders[left[0]]); now.dustMix = 0 }
+  }
 
   /* ----- recipes ----- */
   const full = () => (now.hot ? 1.57 : 1.5), foamFor = () => (now.hot ? (foamy ? 0.42 : 0.17) : 0)
@@ -548,8 +684,10 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     pass(run.still, front.d.a, { ...look, disc: 0, box: BOX, cell: [1 / 112, 1 / 160], L, skin: [0, 0, 0, R] })
     pass(run.still, surface.d.a, { ...look, disc: 1, box: [DISC, DISC], cell: [1 / 112, 1 / 112], L: 1, skin: [(liquids[base].crema ?? 0) * (now.hot ? 0.95 : 0.5), foam ? 1 : 0, 0, R] })
     if (!now.hot) now.cubes = now.cubes.map(() => 1)
-    if (pieces[c.topping]) Object.assign(now, { piece: pieces[c.topping], drop: 1, piped: 1, show: 1 })
-    else if (c.topping !== 'None') { now.dustColor = toLinear(toppings[c.topping]); sprinkle(grainsFor(1300).flatMap((g) => [g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1]), surface.d.a, 3.3, [0, 0, 0], 1) }
+    const names = listOf(c.topping), high = names.includes(CREAM)
+    now.on = names.filter((name) => high || cells[name]).map((name) => ({ name, cell: name === CREAM || !high ? cells[name] : creamCells[name], show: 1, fall: 1 }))
+    now.powders = high ? [] : names.filter((name) => powders[name])
+    if (now.powders.length) { [now.dustColor, now.dustColor2 = now.dustColor2] = now.powders.map((name) => toLinear(powders[name])); now.dustMix = now.powders.length > 1 ? 0.5 : 0; sprinkle(grainsFor(1300).flatMap((g) => [g.x / DISC + 0.5, g.y / DISC + 0.5, g.size, 1]), surface.d.a, 3.3, [0, 0, 0], 1) }
   }
 
   // take something back out: the level drops and the colour settles
@@ -562,40 +700,42 @@ export function createCup(canvas, { drink, choices, empty = false }) {
     })
     now.blend = 0; now.mixTop = 0
   }
-  const wipe = () => {
-    if (now.piece) return takeOff()
-    now.wipe = 9
-    return during(0.35, () => {}).then(() => { now.wipe = 0 })
-  }
-
   function add(name) {
     if (name === 'Ice') return ice()
-    if (toppings[name]) return dust(name)
-    if (pieces[name]) return putOn(name)
+    if (powders[name] || cells[name]) return putOn(name)
     if (milks.includes(name)) return pour(name, { to: name === 'Water' ? full() : full(), foam: name === 'Water' ? 0 : foamFor() })
     if (name === base) return pour(name, { to: now.level + baseRise(made) })
     return pour(name)
   }
 
-  // `made` is what is in the glass, `wanted` is what has been picked
-  let made = { ...choices }, wanted = choices, working = false, current = null
-  const order = ['strength', 'milk', 'syrup', 'topping'], waiting = () => order.find((key) => wanted[key] !== made[key])
+  // `made` is what is in the glass, `wanted` is what has been picked. The cream always goes on first.
+  const tidy = (c) => (c.topping === undefined ? { ...c } : { ...c, topping: listOf(c.topping).toSorted((a, b) => (b === CREAM) - (a === CREAM)) })
+  let made = tidy(choices), wanted = { ...made }, working = false, current = null
+  const differs = (key) => String(wanted[key] ?? '') !== String(made[key] ?? '')
+  const order = ['strength', 'milk', 'syrup', 'topping'], waiting = () => order.find(differs)
+
+  const clearTop = () => takeOff([...now.on.map((p) => p.name), ...now.powders]).then(() => { if (made.topping) made.topping = [] })
 
   // makes one change to the glass, taking the old choice out first if there was one
   async function make(what) {
     const before = { ...made }, option = wanted[what], again = before[what] !== undefined
     made[what] = option; current = what
     if (what === 'strength') {
-      if (again) { if (now.piece) await takeOff(); await undo(before, ['milk', 'strength']); if (made.milk) made.milk = undefined; if (made.topping) made.topping = undefined }
+      if (again) { await clearTop(); await undo(before, ['milk', 'strength']); if (made.milk) made.milk = undefined }
       if (!now.hot && !now.cubes[0]) await ice()
       setLiquids(made); if (option !== 'None') await add(base)
     }
     if (what === 'milk') {
-      if (again) { if (now.piece) await takeOff(); await undo(before, ['milk']); if (made.topping) made.topping = undefined }
+      if (again) { await clearTop(); await undo(before, ['milk']) }
       setLiquids(made); if (option !== 'None') await add(option); else if (base !== 'Cold brew') await add('Water')
     }
     if (what === 'syrup') { if (again && before.syrup !== 'None') await undo(before, ['syrup'], 0.45); setLiquids(made); if (option !== 'None') await add(option) }
-    if (what === 'topping') { if (again && before.topping !== 'None') await wipe(); if (option !== 'None') await add(option) }
+    if (what === 'topping') {
+      // cream goes under everything, so if it comes or goes, the rest comes off and back on
+      const old = before.topping ?? [], all = old.includes(CREAM) !== option.includes(CREAM)
+      await takeOff(old.filter((name) => all || !option.includes(name)))
+      for (const name of option) if (all || !old.includes(name)) await putOn(name)
+    }
     current = null
   }
 
@@ -607,10 +747,13 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
   return {
     ready,
-    async add(name) { await ready; return add(name) },
+    async add(name) { await ready; await toolsReady; return add(name) },
+    async wait(seconds) { await ready; await during(seconds, () => {}) },
+    pause() { paused = true },
+    play() { paused = false },
 
     async change(next) {
-      wanted = next; target = sizes[next.size] ?? 1; now.calm = 0
+      wanted = tidy(next); target = sizes[next.size] ?? 1; now.calm = 0
       await ready
       if (working) return
       working = true
@@ -620,6 +763,7 @@ export function createCup(canvas, { drink, choices, empty = false }) {
 
     async finish(color = '#3a1a0f') {
       await ready; now.lidColor = toLinear(color)
+      const near = now.near; during(0.9, (t) => { now.near = near + (1.28 - near) * smooth(0, 1, t) })
       await during(0.75, (t) => { now.lid = t }); await during(0.25, () => {}); await during(1, (t) => { now.stick = t * t * (3 - 2 * t) }); await during(0.8, () => {})
     },
 

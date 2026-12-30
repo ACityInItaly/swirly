@@ -13,6 +13,7 @@ import Welcome from './screens/Welcome'
 export default function App() {
   const [screen, setScreen] = useState('welcome')
   const [avoid, setAvoid] = useState([])
+  const [hasAnswered, setHasAnswered] = useState(false)
   const [drink, setDrink] = useState(menu[0])
   const [bag, setBag] = useState([])
   const [pastryCount, setPastryCount] = useState({})
@@ -40,6 +41,7 @@ export default function App() {
 
   function saveAllergies(picked) {
     setAvoid(picked)
+    setHasAnswered(true)
     go('home')
   }
 
@@ -106,7 +108,13 @@ export default function App() {
   }
 
   if (screen === 'allergies') {
-    return <Allergies avoid={avoid} onDone={saveAllergies} />
+    return (
+      <Allergies
+        before={avoid}
+        onBack={() => go(hasAnswered ? 'home' : 'welcome')}
+        onDone={saveAllergies}
+      />
+    )
   }
 
   if (screen === 'customise') {
