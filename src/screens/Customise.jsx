@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createCup } from '../pour/pour'
 import { drinkPrice, naira } from '../data/prices'
 import Choice from '../components/Choice'
 import back from '../assets/back.svg'
@@ -12,10 +13,21 @@ const groups = [
   { title: 'Syrup', name: 'syrup', options: ['None', 'Vanilla', 'Caramel', 'Chocolate'] },
 ]
 
-const pictureSize = { Small: 0.86, Medium: 1, Large: 1.12 }
-
 export default function Customise({ drink, onBack, onAdd }) {
   const [choices, setChoices] = useState(drink.usual)
+    const canvas = useRef(null)
+  const cup = useRef(null)
+
+  useEffect(() => {
+    cup.current = createCup(canvas.current, { drink, choices: drink.usual })
+    return () => cup.current.stop()
+  }, [drink])
+
+  function choose(name, option) {
+    const updated = { ...choices, [name]: option }
+    setChoices(updated)
+    cup.current.change(updated)
+  }
 
   return (
     <main className="customise" style={{ background: drink.color }}>
@@ -23,7 +35,7 @@ export default function Customise({ drink, onBack, onAdd }) {
         <button className="round-button" onClick={onBack}>
           <img src={back} alt="Back to menu" />
         </button>
-        <img className="drink" src={drink.image} alt="" style={{ scale: pictureSize[choices.size] }} />
+        <canvas ref={canvas} />
       </div>
 
       <div className="panel">
@@ -36,7 +48,7 @@ export default function Customise({ drink, onBack, onAdd }) {
             title={group.title}
             options={group.options}
             value={choices[group.name]}
-            onChange={(option) => setChoices({ ...choices, [group.name]: option })}
+            onChange={(option) => choose(group.name, option)}
           />
         ))}
       </div>

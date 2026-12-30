@@ -19,11 +19,9 @@
   background: var(--milk);
 }
 
-.drink {
+.picture canvas {
+  width: 100%;
   height: 100%;
-  margin: 0 auto;
-  transform-origin: 50% 88%;
-  transition: scale 0.3s;
 }
 
 .panel {
