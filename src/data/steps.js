@@ -89,7 +89,7 @@ export function getSteps({ drink, choices }) {
       icon: 'ice',
       color: '#cfd8f2',
       title: 'In goes the ice',
-      note: 'Filled right to the top',
+      note: 'One big scoop',
     })
   }
 

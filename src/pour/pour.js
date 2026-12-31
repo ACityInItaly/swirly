@@ -209,7 +209,7 @@ uniform vec4 topped[7]; uniform vec2 land_[12], from; uniform float piped, falli
 uniform vec4 frame; uniform vec2 screen;
 uniform float L, foam, T, busy, stick, lidDrop, lidOn;
 uniform vec3 absorb[4]; uniform float scatter[4];
-uniform vec4 stream, cubes[6]; uniform vec3 streamColor, lidColor, dustColor, dustColor2; uniform float dustMix; uniform vec2 land; uniform float coil;
+uniform vec4 stream, cubes[6]; uniform vec3 ice_[6]; uniform vec3 streamColor, lidColor, dustColor, dustColor2; uniform float dustMix; uniform vec2 land; uniform float coil;
 const vec3 EYE = vec3(0, -7.97378, 4.30162); const float A = .5165, B = .1045;
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); } vec3 out_(vec3 c) { return pow(max(c, 0.), vec3(1. / 2.2)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -270,15 +270,22 @@ void main() {
     col = vec4(out_(open ? c : dark + clear * c), 1) * onTop;
   }
   col = mix(col, sideCol, onSide);
-  // ice
+  // ice. ice_ says how much of each cube is above the drink, where the drink reaches on it, and how big it is
   for (int i = 0; i < 6; i++) if (cubes[i].x > .5) {
-    vec2 at = vec2(float(i % 3), float(i / 3)), q = (f - vec2(cubes[i].z, cubes[i].w - cubes[i].y)) / vec2(.32, .256);
+    vec2 at = vec2(float(i % 3), float(i / 3)), q = (f - vec2(cubes[i].z, cubes[i].w - cubes[i].y)) / (vec2(.32, .256) * ice_[i].z);
     if (q.x > .01 && q.x < .99 && q.y > .01 && q.y < .99) {
       vec4 c = texture(ICE, (at + q) / vec2(3, 2)); float shape = dot(c.rgb / max(c.a, .01), vec3(.34));
-      // under the drink, all you see is a faint change in the light. On top, the ice sits in the drink.
-      if (side) { if (i < 4) col.rgb *= mix(1., .86 + .30 * smoothstep(.45, 1., shape), c.a * .55); }
-      else if (top && i < 4) col.rgb *= mix(1., .92 + .14 * shape, c.a * .5);
-      else { if (top) { c *= 1. - .85 * smoothstep(.52, .80, q.y + .05 * sin(q.x * 9.)); c.rgb = out_(dark * c.a + clear * lin(c.rgb / max(c.a, .01))) * c.a; } col = over(c, col); }
+      // a soft shadow on whatever is under it, so it looks like it's touching
+      float under = 0.; for (int n = 0; n < 6; n++) { vec2 p = q + vec2(sin(float(n) * 1.05) * .05, -.05 + cos(float(n) * 1.05) * .045); under += texture(ICE, (at + clamp(p, .012, .988)) / vec2(3, 2)).a / 6.; }
+      if (side) { col.rgb *= mix(1., .86 + .30 * smoothstep(.45, 1., shape), i < 4 ? c.a * .55 : 0.); continue; }
+      // the part of it that's under the drink is only a faint change in the light
+      float wet_ = top ? smoothstep(ice_[i].y - .14, ice_[i].y + .14, q.y + .05 * sin(q.x * 9.)) : 0., show = top ? ice_[i].x : 1.;
+      if (top) col.rgb *= mix(1., .92 + .14 * shape, c.a * .5 * (i < 4 ? 1. - show : 0.));
+      float shade = max(under - c.a, 0.) * .34 * show * (1. - wet_); col = over(vec4(vec3(.20, .10, .05) * shade, shade), col);
+      c *= (1. - .85 * wet_) * show;
+      // seen through the front of the glass, it picks up the glass's shine and edges
+      if (top || !open) c.rgb = out_(dark * c.a * (top ? 1. : .55) + clear * lin(c.rgb / max(c.a, .01))) * c.a;
+      col = over(c, col);
     }
   }
   // everything sitting on top: cream, marshmallows, curls, crumbs
@@ -348,8 +355,9 @@ const slug = (name) => name.toLowerCase().replace('&', 'and').replaceAll(' ', '-
 const listOf = (topping) => (Array.isArray(topping) ? topping : topping && topping !== 'None' ? [topping] : [])
 const colorOf = (l) => l.absorb.map((a) => { const k = a / l.scatter; return 1 + k - Math.sqrt(k * k + 2 * k) })
 const bounce = (x) => (x < 0.6 ? (x / 0.6) ** 2 : 1 - 0.11 * Math.sin(((x - 0.6) / 0.4) * Math.PI) * (1.6 - x))
-// where each ice cube's picture sits (left, top)
-const icePlaces = [[0.1994, 0.6737], [0.4619, 0.5712], [0.2775, 0.462], [0.5212, 0.3612], [0.1963, 0.2253], [0.4233, 0.2195]]
+// the middle of each ice cube: where it ends up once the drink is in, and where it lies before that, in a pile
+const icePlaces = [[0.3594, 0.8017], [0.6219, 0.6992], [0.4375, 0.59], [0.6812, 0.4892], [0.3563, 0.3533], [0.5833, 0.3475]]
+const icePile = [[0.385, 0.775], [0.6, 0.765], [0.492, 0.8], [0.4, 0.63], [0.605, 0.62], [0.505, 0.505]]
 
 // the sticker, with the name of the drink or the person written on its ribbon
 async function makeSticker(drink, label) {
@@ -498,12 +506,19 @@ export function createCup(canvas, { drink, choices, label = drink.name, empty = 
     const free = h - 276 * scale, room = photo ? w * 1.1 : live ? Math.min(w * 0.8, h * 0.68) : Math.min(w * 1.05, free / 1.72) * now.near, width = room * now.size ** 0.72, height = room * 1.25 * now.size
     const frame = [(w - width) / 2, (photo ? 0 : live ? h * 0.09 : 196 * scale) - height * (photo ? 0.012 : live ? 0.02 : 0.06), width, height], s = now.stream
     const lift = ((now.level - 1.5) * 0.92718) / 8.4 / 0.288
+    // the ice lies in a pile until the drink lifts it, then the top pieces float
+    const surface_ = 1 - project(0, 0, now.level)[1], ice = now.cubes.map((c, i) => {
+      const home = icePlaces[i], pile = icePile[i], y = Math.min(pile[1], home[1] - lift), risen = pile[1] > home[1] ? Math.min(1, (pile[1] - y) / (pile[1] - home[1])) : now.level > 1 ? 1 : 0
+      const big = 1.3 - 0.3 * risen, x = pile[0] + (home[0] - pile[0]) * risen, t = bounce(Math.min(1, c)), k = live ? 1 : Math.min(1, c * 1.6)
+      const drop = (1 - t) * (live ? 0.95 : y - 0.128 * big - (1 - project(0, 0, SPOUT)[1]) + 0.2), bob = i > 3 ? Math.sin(now.T * 1.4 + i) * 0.0015 * risen : 0
+      return { cube: [c > 0 ? 1 : 0, drop + bob, 0.5 + (x - 0.5) * k - 0.16 * big, y - 0.128 * big], about: [i > 3 ? 1 : smooth(-0.09, 0.03, surface_ - y), (surface_ - y) / (0.256 * big) + 0.7, big] }
+    })
     pass(draw, null, {
       SIDE: front.d.a, TOP: surface.d.a, ...pictures, frame, screen: [w, h], L: now.level, foam: now.foam, T: now.T, busy: now.busy, stick: now.stick, lidOn: now.lid >= 0 ? 1 : 0, lidDrop: now.lid >= 0 ? (1 - bounce(now.lid)) * 0.75 : 0, lidColor: now.lidColor, dustColor: now.dustColor,
       absorb: now.mix.map((m) => m.absorb), scatter: now.mix.map((m) => m.scatter), land: now.land, coil: s ? s.coil : 0, streamColor: s ? s.color : [0, 0, 0], stream: s ? [s.width, s.tail, s.head, s.solid] : [0, 0, 0, 0],
       topped: Array.from({ length: 7 }, (_, i) => { const p = now.on[i]; return p ? [...p.cell, ((now.level - 1.57) * 0.92718) / 8.4 / 0.288, p.show] : [0, 0, 0, 0] }), piped: now.piped, twin: s ? s.twin : 0, dustColor2: now.dustColor2, dustMix: now.dustMix,
       falling: now.on.findIndex((p) => p.fall < 1), fall: now.on.find((p) => p.fall < 1)?.fall ?? 1, land_: places[now.on.find((p) => p.fall < 1)?.cell] ?? places['1,0'], from: live ? [0.5, -1.3] : [0.5, (1 - project(0, 0, now.spout)[1] - 0.02 + ((now.level - 1.57) * 0.92718) / 8.4 / 0.288) / 0.4],
-      cubes: now.cubes.map((c, i) => { const [x, y] = icePlaces[i], t = bounce(Math.min(1, c)), k = live ? 1 : Math.min(1, c * 1.6); return [c > 0 ? 1 : 0, (1 - t) * (live ? 0.95 : y - (1 - project(0, 0, SPOUT)[1]) + 0.2) + (i > 3 ? Math.max(lift, -0.12) + Math.sin(now.T * 1.4 + i) * 0.0015 : 0), 0.34 + (x - 0.34) * k, y] }),
+cubes: ice.map((c) => c.cube), ice_: ice.map((c) => c.about),
     })
     const d = now.dust, top = live ? 3.3 : now.spout, spread = live ? 0.35 : 0.24
     if (d) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { clock, quote } from '../data/delivery'
+import { addressOf, clock, quote } from '../data/delivery'
 import { account, isDemo, pay, payments } from '../data/payment'
 import { pastries } from '../data/pastries'
 import { bagTotal, itemPrice, naira } from '../data/prices'
@@ -103,9 +103,7 @@ export default function Pay({ bag, pastryCount, place, pickup, onBack, onPaid })
       <button className="going-to" onClick={onBack}>
         <img src={place ? house : shopPicture} alt="" />
         <span>
-          <strong>
-            {place ? `${place.house}, ${place.street ?? place.area}` : 'Swirly, Yaba'}
-          </strong>
+          <strong>{place ? addressOf(place) : 'Swirly, Yaba'}</strong>
           {place
             ? `Arrives about ${clock(trip.minutes)}`
             : `Pick up about ${clock(pickup.minutes)}`}

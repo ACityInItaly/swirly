@@ -4,7 +4,7 @@ import { labelOf } from '../data/options'
 import './GiftCard.css'
 
 // The card you send to someone, with a photo of their drink
-export default function GiftCard({ item, orderNumber }) {
+export default function GiftCard({ item, order }) {
   const { gift, drink } = item
   const [photo, setPhoto] = useState(null)
   const [isCopied, setIsCopied] = useState(false)
@@ -24,10 +24,13 @@ export default function GiftCard({ item, orderNumber }) {
     `Hi ${gift.to}! ${gift.from} got you something from Swirly.`,
     `${drink.name}, with ${gift.pastry.toLowerCase()} on the side.`,
     gift.note && `"${gift.note}"`,
-    `Show number ${orderNumber} at the counter in Yaba.`,
+    order.place
+      ? `It’s on its way to you now. Give the rider this code: ${order.code}.`
+      : `Show number ${order.number} at the counter in Yaba.`,
   ]
-    .filter(Boolean)
+    .filter(Boolean)    
     .join(' ')
+  
 
   async function send() {
     const picture = await fetch(photo).then((answer) => answer.blob())

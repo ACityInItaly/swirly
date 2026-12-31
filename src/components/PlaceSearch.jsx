@@ -1,20 +1,20 @@
-import { useState } from 'react'
-import { searchPlaces } from '../map/map'
+import { useState } from "react";
+import { searchPlaces } from "../map/map";
 
 // What to show before they type anything
-const popular = ['Unilag', 'Yabatech', 'Surulere', 'Akoka', 'Ebute Metta']
+const popular = ["Unilag", "Yabatech", "Surulere", "Akoka", "Ebute Metta"];
 
 export default function PlaceSearch({ onPick, onFindMe }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [text, setText] = useState('')
+  const [isOpen, setIsOpen] = useState(false);
+  const [text, setText] = useState("");
 
   const results = text.trim()
     ? searchPlaces(text)
-    : popular.map((name) => searchPlaces(name)[0]).filter(Boolean)
+    : popular.map((name) => searchPlaces(name)[0]).filter(Boolean);
 
   function close() {
-    setIsOpen(false)
-    setText('')
+    setIsOpen(false);
+    setText("");
   }
 
   return (
@@ -29,13 +29,17 @@ export default function PlaceSearch({ onPick, onFindMe }) {
       {isOpen && (
         <>
           {/* Tapping anywhere else closes it */}
-          <button className="search-shade" onClick={close} aria-label="Close search" />
+          <button
+            className="search-shade"
+            onClick={close}
+            aria-label="Close search"
+          />
           <ul className="results">
             <li>
               <button
                 onClick={() => {
-                  close()
-                  onFindMe()
+                  close();
+                  onFindMe();
                 }}
               >
                 <strong className="find-me">Use my location</strong>
@@ -45,8 +49,8 @@ export default function PlaceSearch({ onPick, onFindMe }) {
               <li key={place.name + place.area}>
                 <button
                   onClick={() => {
-                    close()
-                    onPick({ x: place.x, y: place.y })
+                    close();
+                    onPick({ x: place.x, y: place.y, name: place.name });
                   }}
                 >
                   <strong>{place.name}</strong>
@@ -63,5 +67,5 @@ export default function PlaceSearch({ onPick, onFindMe }) {
         </>
       )}
     </div>
-  )
+  );
 }

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { menu } from './data/menu'
+import { quote } from './data/delivery'
 import { packBoxes } from './data/pastries'
 import { countPastries } from './data/prices'
+import { newCode, rightNow } from './data/rider'
 import { load, save } from './data/saved'
 import Allergies from './screens/Allergies'
 import Home from './screens/Home'
@@ -10,6 +12,7 @@ import Delivery from './screens/Delivery'
 import Bag from './screens/Bag'
 import Gift from './screens/Gift'
 import Making from './screens/Making'
+import OnTheWay from './screens/OnTheWay'
 import Packing from './screens/Packing'
 import Pay from './screens/Pay'
 import Ready from './screens/Ready'
@@ -19,7 +22,12 @@ export default function App() {
   // What was here before the last refresh
   const [saved] = useState(load)
 
-  const [screen, setScreen] = useState(saved.hasAnswered ? 'home' : 'welcome')
+  const [screen, setScreen] = useState(() => {
+    // Refreshed in the middle of an order? Go back to it, because it's already paid for.
+    if (saved.order?.place && !saved.order.hasArrived) return 'onTheWay'
+    if (saved.order) return 'ready'
+    return saved.hasAnswered ? 'home' : 'welcome'
+  })
   const [avoid, setAvoid] = useState(saved.avoid ?? [])
   const [hasAnswered, setHasAnswered] = useState(saved.hasAnswered ?? false)
   const [drink, setDrink] = useState(menu[0])
@@ -34,12 +42,13 @@ export default function App() {
   const [way, setWay] = useState(saved.way ?? 'delivery')
   const [place, setPlace] = useState(saved.place ?? null)
   const [pickup, setPickup] = useState(null)
+  const [order, setOrder] = useState(saved.order ?? null)
 
   const everyPastry = countPastries(bag, pastryCount)
   const boxes = packBoxes(everyPastry)
 
   // Only worth offering when there's more than one thing to watch
-  const skipAll = bag.length + boxes.length > 1 ? () => go('ready') : null
+  const skipAll = bag.length + boxes.length > 1 ? finishMaking : null
 
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
@@ -47,7 +56,7 @@ export default function App() {
   if (screen === 'customise') edge = drink.color
   if (screen === 'making') edge = bag[making].drink.color
   if (screen === 'packing') edge = '#cfd8f2'
-  if (screen === 'delivery') edge = '#f4e9d3'
+  if (['delivery', 'onTheWay'].includes(screen)) edge = '#f4e9d3'
 
   useEffect(() => {
     document.body.style.setProperty('--edge', edge)
@@ -55,8 +64,8 @@ export default function App() {
 
   // Save again every time one of these changes
   useEffect(() => {
-    save({ avoid, hasAnswered, bag, pastryCount, orderNumber, way, place })
-  }, [avoid, hasAnswered, bag, pastryCount, orderNumber, way, place])
+    save({ avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, order })
+  }, [avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, order])
 
   function go(name) {
     setScreen(name)
@@ -109,8 +118,18 @@ export default function App() {
     go('pay')
   }
 
-  // Drinks first, then pastry boxes, then ready
-  function placeOrder() {
+  // Drinks first, then pastry boxes, then the rider or the counter
+  function placeOrder(method, total) {
+    const isDelivery = way === 'delivery'
+    setOrder({
+      number: orderNumber,
+      method,
+      total,
+      place: isDelivery ? place : null,
+      ride: isDelivery ? quote(place.metres).ride : null,
+      code: newCode(),
+      leftAt: rightNow(),
+    })
     setMaking(0)
     setPacking(0)
     if (bag.length > 0) go('making')
@@ -118,7 +137,18 @@ export default function App() {
   }
 
   function packPastries() {
-    go(boxes.length > 0 ? 'packing' : 'ready')
+    if (boxes.length > 0) go('packing')
+    else finishMaking()
+  }
+
+  // Everything is made. A delivery leaves now, and a pick up waits at the counter.
+  function finishMaking() {
+    if (order.place) {
+      setOrder({ ...order, leftAt: rightNow() })
+      go('onTheWay')
+    } else {
+      go('ready')
+    }
   }
 
   function nextDrink() {
@@ -128,13 +158,14 @@ export default function App() {
 
   function nextBox() {
     if (packing + 1 < boxes.length) setPacking(packing + 1)
-    else go('ready')
+    else finishMaking()
   }
 
   function finishOrder() {
     setBag([])
     setPastryCount({})
     setOrderNumber(orderNumber + 1)
+    setOrder(null)
     go('home')
   }
 
@@ -235,15 +266,23 @@ export default function App() {
     )
   }
 
+  if (screen === 'onTheWay') {
+    return (
+      <OnTheWay
+        order={order}
+        bag={bag}
+        onDone={() => {
+          // It has arrived, so a refresh shouldn't bring the map back
+          setOrder({ ...order, hasArrived: true })
+          go('ready')
+        }}
+      />
+    )
+  }
+
   if (screen === 'ready') {
     return (
-      <Ready
-        bag={bag}
-        pastryCount={everyPastry}
-        boxes={boxes}
-        orderNumber={orderNumber}
-        onDone={finishOrder}
-      />
+      <Ready bag={bag} pastryCount={everyPastry} boxes={boxes} order={order} onDone={finishOrder} />
     )
   }
 

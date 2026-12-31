@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react'
 import { takePicture } from '../pour/pour'
 import { labelOf } from '../data/options'
 import { pastries } from '../data/pastries'
+import { naira } from '../data/prices'
+import { rider } from '../data/rider'
 import GiftCard from '../components/GiftCard'
 import box from '../assets/box/closed.webp'
+import bean from '../assets/bean.webp'
 import './Ready.css'
 
-export default function Ready({ bag, pastryCount, boxes, orderNumber, onDone }) {
+export default function Ready({ bag, pastryCount, boxes, order, onDone }) {
   // A photo of each drink, exactly the way it was ordered
   const [photos, setPhotos] = useState({})
+  const [beans, setBeans] = useState(0)
   const chosenPastries = pastries.filter((pastry) => pastryCount[pastry.name] > 0)
 
   useEffect(() => {
@@ -30,7 +34,7 @@ export default function Ready({ bag, pastryCount, boxes, orderNumber, onDone }) 
   }, [bag])
 
   // One line of text for the whole order: "2 Latte & Love, 1 Meat pie"
-  const order = [
+  const items = [
     ...bag.map((item) => `${item.quantity} ${item.drink.name}`),
     ...chosenPastries.map((pastry) => `${pastryCount[pastry.name]} ${pastry.name}`),
   ].join(', ')
@@ -38,8 +42,12 @@ export default function Ready({ bag, pastryCount, boxes, orderNumber, onDone }) 
   // One drink and a box fit next to each other. With more drinks, the box goes in front.
   const isOneRow = bag.length <= 1
 
+  const isDelivered = Boolean(order.place)
+
   let title = 'Your order is ready'
   if (bag.length === 1) title = bag[0].drink.type === 'Hot' ? 'Hot off the bar' : 'Iced and ready'
+
+  if (isDelivered) title = 'Enjoy it'
 
   return (
     <main className="ready">
@@ -70,16 +78,38 @@ export default function Ready({ bag, pastryCount, boxes, orderNumber, onDone }) 
 
       <div className="ready-panel">
         <h1>{title}</h1>
-        <p>{order}</p>
-        <p className="quiet">Waiting for you at Swirly, Yaba.</p>
-        {bag.map(
-          (item) => item.gift && <GiftCard key={item.id} item={item} orderNumber={orderNumber} />,
+        <p>{items}</p>
+        {isDelivered ? (
+          <>
+            <p className="quiet">
+              {beans > 0 ? `Thanks, we’ll tell ${rider.name}.` : 'How was the delivery?'}
+            </p>
+            <div className="beans">
+              {[1, 2, 3, 4, 5].map((count) => (
+                <button
+                  key={count}
+                  className={count <= beans ? 'given' : ''}
+                  onClick={() => setBeans(count)}
+                  aria-label={`${count} out of 5 beans`}
+                >
+                  <img src={bean} alt="" />
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="quiet">
+              Waiting for you at Swirly, Yaba.
+              {order.method === 'Cash' ? ` ${naira(order.total)} to pay.` : ' It’s all paid for.'}
+            </p>
+            {bag.map((item) => item.gift && <GiftCard key={item.id} item={item} order={order} />)}
+            <div className="number row">
+              <span>Show this number at the counter</span>
+              <strong>{order.number}</strong>
+            </div>
+          </>
         )}
-
-        <div className="number row">
-          <span>Show this number at the counter</span>
-          <strong>{orderNumber}</strong>
-        </div>
 
         <button className="main-button" onClick={onDone}>
           Back to menu

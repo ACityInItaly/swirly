@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { clock, distance, farthest, handovers, pickupTimes, quote } from '../data/delivery'
+import { bigPlaces, clock, distance, farthest, handovers, pickupTimes, quote } from '../data/delivery'
 import { naira } from '../data/prices'
 import { createMap, describePlace, findRoute, fromGps, isWater, shop } from '../map/map'
 import PlaceSearch from '../components/PlaceSearch'
@@ -24,7 +24,8 @@ function check(spot) {
   const { street, area, landmark } = describePlace(spot)
   const { fee, minutes } = quote(route.metres)
   return {
-    title: landmark ?? street ?? area,
+    title: spot.name ?? landmark ?? street ?? area,
+    big: bigPlaces[spot.name ?? landmark],
     note: `${area}, ${distance(route.metres)} from us. About ${minutes} min.`,
     route,
     fee,
@@ -46,7 +47,7 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
   const [pickup, setPickup] = useState(pickupTimes[0])
 
   const isDelivery = way === 'delivery'
-  const { title, note, route, fee } = check(spot)
+  const { title, note, route, fee, big } = check(spot)
   const isPhone = details.phone.replace(/\D/g, '').length >= 10
 
   useEffect(() => {
@@ -72,6 +73,7 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
 
   function goTo(place) {
     setSpot(place)
+    setDetails({ ...details, house: '', nearby: '' })
     setMessage('')
     map.current.look(place, 1.6)
   }
@@ -108,7 +110,8 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
   }
 
   function finish() {
-    if (isDelivery) onNext({ ...details, ...spot, ...describePlace(spot), metres: route.metres })
+    const { x, y, name } = spot
+    if (isDelivery) onNext({ ...details, x, y, name, ...describePlace(spot), metres: route.metres })
     else onNext(null, pickup)
   }
 
@@ -210,18 +213,18 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
           )}
 
           <label>
-            House number or building
+            {big ? big[0] : 'House number or building'}
             <input
               value={details.house}
               onChange={(event) => change('house', event.target.value)}
-              autoComplete="address-line1"
+              placeholder={big ? big[1] : ''}
               maxLength={40}
-              required
+              required={!big}
             />
           </label>
           <label>
             <span>
-              Anything close by? <small>You can skip this</small>
+              Note for the rider <small>You can skip this</small>
             </span>
             <input
               value={details.nearby}
@@ -249,7 +252,7 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
             onChange={(option) => change('handover', option)}
           />
 
-          <button className="main-button row" disabled={!details.house.trim() || !isPhone}>
+          <button className="main-button row" disabled={(!big && !details.house.trim()) || !isPhone}>
             <span>Go to payment</span>
             <span>{naira(fee)}</span>
           </button>

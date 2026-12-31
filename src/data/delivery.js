@@ -35,3 +35,26 @@ export const handovers = [
   'Leave it at the gate',
   'Give it to security',
 ]
+
+// These have lots of doors, so ask something more useful than a house number.
+// First the question, then an example.
+export const bigPlaces = {
+  Unilag: ['Which hall, faculty or gate?', 'Jaja Hall, or the main gate'],
+  Yabatech: ['Which hostel, school or gate?', 'The main gate'],
+  LUTH: ['Which ward, clinic or gate?', 'The main gate'],
+  'Igbobi Hospital': ['Which ward, clinic or gate?', 'The main gate'],
+  'Igbobi College': ['Which block or gate?', 'The main gate'],
+  'CMS Grammar School': ['Which block or gate?', 'The main gate'],
+  'Tejuosho Market': ['Which shop or entrance?', 'Shop 12, first floor'],
+  'Oyingbo Market': ['Which shop or entrance?', 'The front entrance'],
+  'National Stadium': ['Which gate?', 'The main gate'],
+  'Teslim Balogun Stadium': ['Which gate?', 'The main gate'],
+  'National Theatre': ['Which entrance?', 'The main entrance'],
+  'Yaba Station': ['Which entrance?', 'The main entrance'],
+  'Mobolaji Johnson Station': ['Which entrance?', 'The main entrance'],
+}
+
+// "Jaja Hall, Unilag", or just "Unilag" if they left the first part empty
+export function addressOf({ house, name, landmark, street, area }) {
+  return [house, name ?? landmark ?? street ?? area].filter(Boolean).join(', ')
+}

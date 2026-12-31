@@ -109,3 +109,33 @@
 .number strong {
   font: 600 56px/1 var(--title);
 }
+
+/* Coffee beans instead of stars */
+.beans {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 0 22px;
+}
+
+.beans button {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--oat);
+  transition: transform 0.2s;
+}
+
+.beans img {
+  width: 40px;
+  margin: 0 auto;
+  filter: grayscale(1) opacity(0.3);
+}
+
+.beans .given {
+  background: var(--latte);
+  transform: scale(1.06);
+}
+
+.beans .given img {
+  filter: none;
+}
