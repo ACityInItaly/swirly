@@ -222,6 +222,24 @@
   flex: 1;
 }
 
+.details .sheet > .main-button {
+  margin-top: auto;
+}
+
+.change {
+  flex: none;
+  align-self: flex-start;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--oat);
+  font-weight: 700;
+}
+
+.details .row > .change {
+  margin-left: 14px;
+}
 .details label {
   display: grid;
   gap: 8px;

@@ -10,7 +10,7 @@ import box from '../assets/box/closed.webp'
 import bean from '../assets/bean.webp'
 import './Ready.css'
 
-export default function Ready({ bag, pastryCount, boxes, order, onDone }) {
+export default function Ready({ bag, pastryCount, boxes, order, onHome, onDone }) {
   // A photo of each drink, exactly the way it was ordered
   const [photos, setPhotos] = useState({})
   const [beans, setBeans] = useState(0)
@@ -121,9 +121,21 @@ export default function Ready({ bag, pastryCount, boxes, order, onDone }) {
           </>
         )}
 
-        <button className="main-button" onClick={onDone}>
-          Back to menu
-        </button>
+        {/* Until they have it, the order stays on the menu so they can find it again */}
+        {isDelivered || isWaiting ? (
+          <button className="main-button" onClick={isDelivered ? onDone : onHome}>
+            Back to menu
+          </button>
+        ) : (
+          <>
+            <button className="main-button" onClick={onDone}>
+              I’ve picked it up
+            </button>
+            <button className="to-menu" onClick={onHome}>
+              Back to menu
+            </button>
+          </>
+        )}
       </div>
     </main>
   )

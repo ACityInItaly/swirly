@@ -60,7 +60,8 @@ export default function PlaceSearch({ onPick, onFindMe }) {
             ))}
             {results.length === 0 && (
               <li className="quiet">
-                Nothing with that name nearby. Try the area, then move the pin.
+                We can't find that near Yaba, so it may be too far for delivery. If it’s close, search
+                for the area and move the pin. If not, you can still pick up.
               </li>
             )}
           </ul>

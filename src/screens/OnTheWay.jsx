@@ -4,11 +4,12 @@ import { naira } from "../data/prices";
 import { minutesLeft, ridden, rider } from "../data/rider";
 import { createMap, findRoute, shop } from "../map/map";
 import GiftCard from "../components/GiftCard";
+import back from '../assets/back.svg'
 import "./OnTheWay.css";
 
 const stages = ["Made", "Picked up", "On the way", "Here"];
 
-export default function OnTheWay({ order, bag, onDone }) {
+export default function OnTheWay({  order, bag, onBack, onDone } ) {
   const canvas = useRef(null);
   const map = useRef(null);
   const [now, setNow] = useState(() => Date.now());
@@ -67,6 +68,11 @@ export default function OnTheWay({ order, bag, onDone }) {
     <main className="on-the-way">
       <div className="map">
         <canvas ref={canvas} />
+        <div className="map-top">
+          <button className="round-button" onClick={onBack}>
+            <img src={back} alt="Back to menu" />
+          </button>
+        </div>
         {hasLookedAway && !isHere && (
           <button className="follow" onClick={followAgain}>
             Follow {rider.name}

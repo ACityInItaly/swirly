@@ -139,3 +139,10 @@
 .beans .given img {
   filter: none;
 }
+
+.to-menu {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  font-weight: 700;
+}

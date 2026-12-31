@@ -8,14 +8,45 @@
 .brand {
   flex: 1;
   margin-left: 10px;
+  min-width: 0;
 }
 
 .brand h1 {
   font-size: 25px;
 }
 
-.brand p {
-  font-size: 14px;
+/* Where it's going. It's blue until they've chosen, so nobody misses it. */
+.where {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 34px;
+  margin-top: 5px;
+  padding: 0 10px 0 14px;
+  border-radius: 17px;
+  background: var(--oat);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.where span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.where svg {
+  flex: none;
+  width: 16px;
+  margin-left: 5px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.asking {
+  background: #dfe5f8;
 }
 
 /* Three banners in a row. The cups pop out of the top, so the row needs room above it. */

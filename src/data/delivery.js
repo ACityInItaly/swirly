@@ -60,6 +60,11 @@ export const bigPlaces = {
 }
 
 // "Jaja Hall, Unilag", or just "Unilag" if they left the first part empty
-export function addressOf({ house, name, landmark, street, area }) {
-  return [house, name ?? landmark ?? street ?? area].filter(Boolean).join(', ')
+export function addressOf(place) {
+  return [place.house, placeName(place)].filter(Boolean).join(', ')
+}
+
+// What to call a place: the name they searched for, or the closest thing to the pin
+export function placeName({ name, landmark, street, area }) {
+  return name ?? landmark ?? street ?? area
 }

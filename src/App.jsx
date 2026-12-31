@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { menu } from './data/menu'
-import { kitchen, quote } from './data/delivery'
+import { handovers, kitchen, pickupAt, pickupTimes, quote } from './data/delivery'
 import { packBoxes } from './data/pastries'
 import { bagTotal, countPastries } from './data/prices'
 import { newCode, rightNow } from './data/rider'
@@ -17,6 +17,7 @@ import Packing from './screens/Packing'
 import Pay from './screens/Pay'
 import Ready from './screens/Ready'
 import Welcome from './screens/Welcome'
+import Where from './screens/Where'
 
 const emptyGift = { to: '', from: '', note: '', avoid: [], drink: null, pastry: null }
 
@@ -24,12 +25,7 @@ export default function App() {
   // What was here before the last refresh
   const [saved] = useState(load)
 
-  const [screen, setScreen] = useState(() => {
-    // Refreshed in the middle of an order? Go back to it, because it's already paid for.
-    if (saved.order?.place && !saved.order.hasArrived) return 'onTheWay'
-    if (saved.order) return 'ready'
-    return saved.hasAnswered ? 'home' : 'welcome'
-  })
+  const [screen, setScreen] = useState(saved.hasAnswered ? 'home' : 'welcome')
   const [avoid, setAvoid] = useState(saved.avoid ?? [])
   const [hasAnswered, setHasAnswered] = useState(saved.hasAnswered ?? false)
   const [drink, setDrink] = useState(menu[0])
@@ -45,21 +41,23 @@ export default function App() {
   const [way, setWay] = useState(saved.way ?? 'delivery')
   const [place, setPlace] = useState(saved.place ?? null)
   const [pickup, setPickup] = useState(null)
-  const [order, setOrder] = useState(saved.order ?? null)
+  const [cameFrom, setCameFrom] = useState('home') // the screen that opened the map
+  const hasChosen = way === 'pickup' || place !== null
 
-  const everyPastry = countPastries(bag, pastryCount)
+  // Everything they've paid for and don't have yet, and the one they're looking at now
+  const [orders, setOrders] = useState(saved.orders)
+  const [openNumber, setOpenNumber] = useState(null)
+  const order = orders.find(({ number }) => number === openNumber)
+  const everyPastry = order ? countPastries(order.bag, order.pastryCount) : {}
   const boxes = packBoxes(everyPastry)
-
-  // Only worth offering when there's more than one drink to watch
-  const skipAll = bag.length > 1 ? finishMaking : null
 
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
   if (['welcome', 'allergies', 'ready'].includes(screen)) edge = 'var(--latte)'
   if (screen === 'customise') edge = drink.color
-  if (screen === 'making') edge = bag[making].drink.color
-  if (screen === 'packing') edge = '#cfd8f2'
-  if (['delivery', 'onTheWay'].includes(screen)) edge = '#f4e9d3'
+  if (screen === 'making') edge = order.bag[making].drink.color
+  if (screen === 'packing') edge = '#cfd8f2',
+  ['where', 'delivery', 'onTheWay'].includes(screen)
 
   useEffect(() => {
     document.body.style.setProperty('--edge', edge)
@@ -67,8 +65,8 @@ export default function App() {
 
   // Save again every time one of these changes
   useEffect(() => {
-    save({ avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, order })
-  }, [avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, order])
+    save({ avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, orders })
+  }, [avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, orders])
 
   function go(name) {
     setScreen(name)
@@ -116,50 +114,78 @@ export default function App() {
     go('bag')
   }
 
-  function goToPay(newPlace, newPickup) {
-    if (newPlace) setPlace(newPlace)
-    else setPickup(newPickup)
-    go('pay')
+    function openWhere(from) {
+    setCameFrom(from)
+    go('where')
   }
 
-  // Drinks first, then pastry boxes, then the rider or the counter
+  // If they chose at the start, there's only the last bit to confirm
+  function openDelivery() {
+    setPickup(pickupAt(pickup ?? pickupTimes[0]))
+    go('delivery')
+  }
+
+  function choosePlace(newWay, spot) {
+    setWay(newWay)
+    if (spot) {
+      // Somewhere new needs a new house number, but the phone number is still theirs
+      const isSame = place?.x === spot.x && place?.y === spot.y
+      const { house, nearby, phone = '', handover = handovers[0] } = place ?? {}
+      const details = isSame ? { house, nearby } : { house: '', nearby: '' }
+      setPlace({ ...details, phone, handover, ...spot })
+    }
+    if (cameFrom === 'home') go('home')
+    else openDelivery()
+  }
+
+    // Drinks first, then pastry boxes, then the rider or the counter
   function placeOrder(method, total) {
     const isDelivery = way === 'delivery'
-    setOrder({
+    const newOrder = {
       number: orderNumber,
       method,
       total,
+      bag,
+      pastryCount,
       place: isDelivery ? place : null,
       ride: isDelivery ? quote(place.metres).ride : null,
       code: newCode(),
       leftAt: rightNow(),
       // The time they picked, unless paying took so long that we need a bit more
       readyAt: isDelivery ? null : Math.max(pickup.at, rightNow() + kitchen * 60000),
-    })
+    }
+
+    // The order has its own copy now, so the bag can be empty for the next one
+    setOrders([...orders, newOrder])
+    setOpenNumber(orderNumber)
+    setOrderNumber(orderNumber + 1)
+    setBag([])
+    setPastryCount({})
+    setPickup(null)
     setMaking(0)
     setPacking(0)
-    if (bag.length > 0) go('making')
-    else packPastries()
+    go(bag.length > 0 ? 'making' : 'packing')
   }
 
-  function packPastries() {
-    if (boxes.length > 0) go('packing')
-    else finishMaking()
+  function changeOrder(changes) {
+    setOrders(orders.map((item) => (item === order ? { ...order, ...changes } : item)))
+  }
+
+  function openOrder(chosen) {
+    setOpenNumber(chosen.number)
+    go(chosen.place ? 'onTheWay' : 'ready')
   }
 
   // Everything is made. A delivery leaves now, and a pick up waits at the counter.
   function finishMaking() {
-    if (order.place) {
-      setOrder({ ...order, leftAt: rightNow() })
-      go('onTheWay')
-    } else {
-      go('ready')
-    }
+    if (order.place) changeOrder({ leftAt: rightNow() })
+    go(order.place ? 'onTheWay' : 'ready')
   }
 
   function nextDrink() {
-    if (making + 1 < bag.length) setMaking(making + 1)
-    else packPastries()
+    if (making + 1 < order.bag.length) setMaking(making + 1)
+    else if (boxes.length > 0) go('packing')
+    else finishMaking()
   }
 
   function nextBox() {
@@ -167,11 +193,9 @@ export default function App() {
     else finishMaking()
   }
 
+  // They have it, so we can forget about it
   function finishOrder() {
-    setBag([])
-    setPastryCount({})
-    setOrderNumber(orderNumber + 1)
-    setOrder(null)
+    setOrders(orders.filter((item) => item !== order))
     go('home')
   }
 
@@ -221,22 +245,29 @@ export default function App() {
         changeDrink={changeDrink}
         changePastry={changePastry}
         onBack={() => go('home')}
-        onOrder={() => go('delivery')}
+        onOrder={() => (hasChosen ? openDelivery() : openWhere('bag'))}
       />
+    )
+  }
+
+    if (screen === 'where') {
+    return (
+      <Where way={way} before={place} onBack={() => go(cameFrom)} onChoose={choosePlace} />
     )
   }
 
   if (screen === 'delivery') {
     return (
       <Delivery
-        way={way}
-        setWay={setWay}
-        before={place}
-        timeBefore={pickup}
+        place={way === 'delivery' ? place : null}
+        changePlace={(name, value) => setPlace({ ...place, [name]: value })}
+        pickup={pickup}
+        setPickup={setPickup}
         total={bagTotal(bag, pastryCount).total}
         giftFor={bag.find((item) => item.gift)?.gift.to}
+        onChange={() => openWhere('delivery')}
         onBack={() => go('bag')}
-        onNext={goToPay}
+        onNext={() => go('pay')}
       />
     )
   }
@@ -258,11 +289,12 @@ export default function App() {
     return (
       <Making
         key={making}
-        item={bag[making]}
+        item={order.bag[making]}
         number={making + 1}
-        total={bag.length}
+        total={order.bag.length}
         onDone={nextDrink}
-        onSkipAll={skipAll}
+        // Only worth offering when there's more than one drink to watch
+        onSkipAll={order.bag.length > 1 ? finishMaking : null}
       />
     )
   }
@@ -279,14 +311,14 @@ export default function App() {
     )
   }
 
-  if (screen === 'onTheWay') {
+    if (screen === 'onTheWay') {
     return (
       <OnTheWay
         order={order}
-        bag={bag}
+        bag={order.bag}
+        onBack={() => go('home')}
         onDone={() => {
-          // It has arrived, so a refresh shouldn't bring the map back
-          setOrder({ ...order, hasArrived: true })
+          changeOrder({ hasArrived: true })
           go('ready')
         }}
       />
@@ -295,7 +327,14 @@ export default function App() {
 
   if (screen === 'ready') {
     return (
-      <Ready bag={bag} pastryCount={everyPastry} boxes={boxes} order={order} onDone={finishOrder} />
+      <Ready
+        bag={order.bag}
+        pastryCount={everyPastry}
+        boxes={boxes}
+        order={order}
+        onHome={() => go('home')}
+        onDone={finishOrder}
+      />
     )
   }
 
@@ -305,6 +344,10 @@ export default function App() {
       avoid={avoid}
       pastryCount={pastryCount}
       changePastry={changePastry}
+      orders={orders.filter((item) => !item.hasArrived)}
+      onOpenOrder={openOrder}
+      where={hasChosen ? { way, place } : null}
+      onOpenWhere={() => openWhere('home')}
       onOpenDrink={openDrink}
       onOpenBag={() => go('bag')}
       onEditAllergies={() => go('allergies')}

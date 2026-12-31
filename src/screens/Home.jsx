@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { hasText, isSafe } from '../data/allergens'
+import { placeName, quote } from '../data/delivery'
 import { menu } from '../data/menu'
 import { listIngredients, safeUsual } from '../data/options'
 import { pastries } from '../data/pastries'
@@ -7,10 +8,32 @@ import { backdrop } from '../data/pictures'
 import { bagTotal, drinkPrice, naira } from '../data/prices'
 import Choice from '../components/Choice'
 import DrinkPhoto from '../components/DrinkPhoto'
+import OrderStrip from '../components/OrderStrip'
 import Quantity from '../components/Quantity'
 import logo from '../assets/logo.svg'
 import bagIcon from '../assets/bag.svg'
 import './Home.css'
+
+// "To Birrel Avenue, 12 min". The place gets cut short if it's too long, but the time never is.
+function WhereButton({ where, onClick }) {
+  let text = 'Delivery or pick up?'
+  let time = ''
+  if (where?.way === 'pickup') text = 'Pick up in Yaba'
+  if (where?.way === 'delivery') {
+    text = `To ${placeName(where.place)}`
+    time = `, ${quote(where.place.metres).minutes} min`
+  }
+
+  return (
+    <button className={where ? 'where' : 'where asking'} onClick={onClick}>
+      <span>{text}</span>
+      {time}
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4 6l4 4 4-4" />
+      </svg>
+    </button>
+  )
+}
 
 // A recipe can cost a little more or less once it's made safe for someone
 function startingPrice(drink, avoid) {
@@ -64,6 +87,10 @@ export default function Home({
   avoid,
   pastryCount,
   changePastry,
+  orders,
+  onOpenOrder,
+  where,
+  onOpenWhere,
   onOpenDrink,
   onOpenBag,
   onEditAllergies,
@@ -99,13 +126,16 @@ export default function Home({
         <img src={logo} alt="" width="38" />
         <div className="brand">
           <h1>Swirly</h1>
-          <p className="quiet">Yaba, Lagos</p>
+          <WhereButton where={where} onClick={onOpenWhere} />
         </div>
         <button className="round-button" onClick={onOpenBag}>
           <img src={bagIcon} alt="Your bag" />
         </button>
       </header>
-
+      
+      {orders.map((order) => (
+        <OrderStrip key={order.number} order={order} onOpen={() => onOpenOrder(order)} />
+      ))}
       <button className="avoiding row" onClick={onEditAllergies}>
         <span>
           {avoid.length > 0 ? `Avoiding ${avoid.join(', ').toLowerCase()}` : 'Any allergies?'}

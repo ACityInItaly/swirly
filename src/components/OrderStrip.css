@@ -1,0 +1,13 @@
+.order-strip {
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+  background: var(--espresso);
+  color: var(--milk);
+  font-weight: 600;
+  text-align: left;
+}
+
+.order-strip strong {
+  color: var(--latte);
+}
