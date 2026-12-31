@@ -16,12 +16,23 @@
 }
 
 .add-more {
-  min-height: 52px;
-  border: 2px dashed var(--latte);
-  border-radius: 26px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
   font-weight: 600;
 }
 
+.add-more span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--oat);
+  font-size: 26px;
+  line-height: 1;
+}
 .pastry {
   display: flex;
   align-items: center;
