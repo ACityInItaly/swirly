@@ -5,6 +5,7 @@ import { packBoxes } from './data/pastries'
 import { bagTotal, countPastries } from './data/prices'
 import { newCode, rightNow } from './data/rider'
 import { load, save } from './data/saved'
+import { useScreens } from './data/screens'
 import Allergies from './screens/Allergies'
 import Home from './screens/Home'
 import Customise from './screens/Customise'
@@ -25,7 +26,7 @@ export default function App() {
   // What was here before the last refresh
   const [saved] = useState(load)
 
-  const [screen, setScreen] = useState(saved.hasAnswered ? 'home' : 'welcome')
+  const [screen, go] = useScreens(saved.hasAnswered ? 'home' : 'welcome')
   const [avoid, setAvoid] = useState(saved.avoid ?? [])
   const [hasAnswered, setHasAnswered] = useState(saved.hasAnswered ?? false)
   const [drink, setDrink] = useState(menu[0])
@@ -54,10 +55,10 @@ export default function App() {
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
   if (['welcome', 'allergies', 'ready'].includes(screen)) edge = 'var(--latte)'
-  if (screen === 'customise') edge = drink.color
+  if (['customise', 'drawing'].includes(screen)) edge = drink.color
   if (screen === 'making') edge = order.bag[making].drink.color
-  if (screen === 'packing') edge = '#cfd8f2',
-  ['where', 'delivery', 'onTheWay'].includes(screen)
+  if (screen === 'packing') edge = '#cfd8f2'
+  if (['where', 'delivery', 'onTheWay'].includes(screen)) edge = '#f4e9d3'
 
   useEffect(() => {
     document.body.style.setProperty('--edge', edge)
@@ -67,11 +68,6 @@ export default function App() {
   useEffect(() => {
     save({ avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, orders })
   }, [avoid, hasAnswered, bag, pastryCount, orderNumber, way, place, orders])
-
-  function go(name) {
-    setScreen(name)
-    window.scrollTo(0, 0)
-  }
 
   function saveAllergies(picked) {
     setAvoid(picked)
@@ -114,7 +110,7 @@ export default function App() {
     go('bag')
   }
 
-    function openWhere(from) {
+  function openWhere(from) {
     setCameFrom(from)
     go('where')
   }
@@ -138,7 +134,7 @@ export default function App() {
     else openDelivery()
   }
 
-    // Drinks first, then pastry boxes, then the rider or the counter
+  // Drinks first, then pastry boxes, then the rider or the counter
   function placeOrder(method, total) {
     const isDelivery = way === 'delivery'
     const newOrder = {
@@ -213,12 +209,14 @@ export default function App() {
     )
   }
 
-  if (screen === 'customise') {
+  if (['customise', 'drawing'].includes(screen)) {
     return (
       <Customise
         drink={drink}
         avoid={gift ? gift.avoid : avoid}
         gift={gift}
+        isDrawing={screen === 'drawing'}
+        setIsDrawing={(isOpen) => go(isOpen ? 'drawing' : 'customise')}
         onBack={() => go(gift ? 'gift' : 'home')}
         onAdd={addToBag}
       />
@@ -227,7 +225,7 @@ export default function App() {
 
   if (screen === 'gift') {
     return (
-     <Gift
+      <Gift
         draft={draft}
         setDraft={setDraft}
         onBack={() => go('home')}
@@ -250,7 +248,7 @@ export default function App() {
     )
   }
 
-    if (screen === 'where') {
+  if (screen === 'where') {
     return (
       <Where way={way} before={place} onBack={() => go(cameFrom)} onChoose={choosePlace} />
     )
@@ -272,9 +270,11 @@ export default function App() {
     )
   }
 
-  if (screen === 'pay') {
+  if (['pay', 'sending', 'checking', 'paid'].includes(screen)) {
     return (
       <Pay
+        step={screen}
+        setStep={go}
         bag={bag}
         pastryCount={pastryCount}
         place={way === 'delivery' ? place : null}
@@ -311,7 +311,7 @@ export default function App() {
     )
   }
 
-    if (screen === 'onTheWay') {
+  if (screen === 'onTheWay') {
     return (
       <OnTheWay
         order={order}

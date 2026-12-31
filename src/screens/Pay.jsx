@@ -8,10 +8,8 @@ import house from '../map/house.webp'
 import shopPicture from '../assets/shop.webp'
 import './Pay.css'
 
-export default function Pay({ bag, pastryCount, place, pickup, onBack, onPaid }) {
+export default function Pay({ step, setStep, bag, pastryCount, place, pickup, onBack, onPaid }) {
   const [method, setMethod] = useState(payments[0].name)
-  // 'choosing', then 'sending' for a bank transfer, then 'checking', then 'paid'
-  const [step, setStep] = useState('choosing')
   const [isCopied, setIsCopied] = useState(false)
 
   const { total, discount } = bagTotal(bag, pastryCount)
@@ -66,7 +64,7 @@ export default function Pay({ bag, pastryCount, place, pickup, onBack, onPaid })
     return (
       <main className="pay">
         <header>
-          <button className="round-button" onClick={() => setStep('choosing')}>
+          <button className="round-button" onClick={() => setStep('pay')}>
             <img src={back} alt="Back" />
           </button>
           <h1>Send {naira(toPay)}</h1>

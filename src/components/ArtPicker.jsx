@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { shapes } from '../pour/art'
 import DrawPad from './DrawPad'
 import Foam from './Foam'
@@ -18,8 +17,7 @@ const squiggle = [
   },
 ]
 
-export default function ArtPicker({ value = 'Swirl', onChange }) {
-  const [isDrawing, setIsDrawing] = useState(false)
+export default function ArtPicker({ value = 'Swirl', isDrawing, setIsDrawing, onChange }) {
   const isOwn = Array.isArray(value)
 
   return (

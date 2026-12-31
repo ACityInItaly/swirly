@@ -13,7 +13,7 @@ import './Customise.css'
 const [sizeGroup, ...ingredientGroups] = groups
 
 // If it's a gift, `gift` says who it's for (that comes in lesson 21)
-export default function Customise({ drink, avoid, gift, onBack, onAdd }) {
+export default function Customise({ drink, avoid, gift, isDrawing, setIsDrawing, onBack, onAdd }) {
   const isRecipe = drink.kind === 'recipe'
   const usual = safeUsual(drink, avoid)
 
@@ -121,8 +121,12 @@ export default function Customise({ drink, avoid, gift, onBack, onAdd }) {
         )}
 
         {canHaveArt(drink, choices) && (
-          <ArtPicker value={choices.art} onChange={(art) => update({ ...choices, art })} />
-        )}
+          <ArtPicker
+            value={choices.art}
+            isDrawing={isDrawing}
+            setIsDrawing={setIsDrawing}
+            onChange={(art) => update({ ...choices, art })}
+          />        )}
       </div>
 
       <div className="bottom-bar how-many">
