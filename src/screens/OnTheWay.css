@@ -134,6 +134,7 @@
   background: var(--latte);
   font-weight: 700;
   text-align: center;
+}
 
 .told {
   padding: 0 8px;
@@ -150,5 +151,4 @@
 
 .on-the-way .gift-card {
   margin-top: 6px;
-}
 }

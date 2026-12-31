@@ -1,5 +1,5 @@
 import latte from '../assets/cups/latte-and-love.webp'
-import matcha from '../assets/cups/matcha-and-meadow.webp'
+import matcha from '../assets/cups/green-meadow.webp'
 import bean from '../assets/bean.webp'
 import './Welcome.css'
 

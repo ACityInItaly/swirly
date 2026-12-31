@@ -37,7 +37,7 @@ export default function Allergies({ before, onBack, onDone }) {
         <p className="quiet">
           {before.length > 0
             ? 'Tap to add one, or tap again to take it off.'
-            : 'We’ll make your drinks without them, and grey out the pastries you can’t have.'}
+            : 'We’ll swap or grey out what you can’t have.'}
         </p>
 
         <div className="allergens">

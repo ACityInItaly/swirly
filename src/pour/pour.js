@@ -864,20 +864,24 @@ cubes: ice.map((c) => c.cube), ice_: ice.map((c) => c.about),
       setTimeout(() => { if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext() })
     },
     // everything in at once: the drink, the toppings, the lid and the sticker
-    async photograph(color, open) {
+    async photograph(color, open, glass) {
       await ready; setLiquids(made); showFinished(made)
-      Object.assign(now, { stick: 1, lid: open ? -1 : 1, lidColor: toLinear(color), near: 1 }); step(0.001); paintPicture()
-      return new Promise((done) => canvas.toBlob(done))
+      Object.assign(now, glass ? { near: 1 } : { stick: 1, lid: open ? -1 : 1, lidColor: toLinear(color), near: 1 }); step(0.001); paintPicture()
+      if (!glass) return new Promise((done) => canvas.toBlob(done))
+      // the same size and place as the photos on the menu
+      const card = Object.assign(document.createElement('canvas'), { width: 760, height: 896 })
+      card.getContext('2d').drawImage(canvas, ...(now.hot ? [104.3, -53.1, 552.4, 840.8] : [70.6, -155.2, 619.8, 943.4]))
+      return new Promise((done) => card.toBlob(done))
     },
     test: { now, step, paintPicture, during, showFinished }, // only used to check frames
   }
 }
 
 // A photo of a finished drink, exactly the way it was ordered
-export async function takePicture({ drink, choices, label, open = false }) {
-  const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 1000 })
+export async function takePicture({ drink, choices, label, open = false, glass = false }) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: glass ? 657 : 640, height: 1000 })
   const cup = createCup(canvas, { drink, choices, label, empty: true, photo: true })
-  const photo = await cup.photograph?.(drink.lid, open)
+  const photo = await cup.photograph?.(drink.lid, open, glass)
   cup.stop()
   return photo ? URL.createObjectURL(photo) : drink.image
 }
