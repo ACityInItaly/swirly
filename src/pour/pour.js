@@ -870,7 +870,7 @@ cubes: ice.map((c) => c.cube), ice_: ice.map((c) => c.about),
       if (!glass) return new Promise((done) => canvas.toBlob(done))
       // the same size and place as the photos on the menu
       const card = Object.assign(document.createElement('canvas'), { width: 760, height: 896 })
-      card.getContext('2d').drawImage(canvas, ...(now.hot ? [104.3, -53.1, 552.4, 840.8] : [70.6, -155.2, 619.8, 943.4]))
+      card.getContext('2d').drawImage(canvas, 104.3, -53.1, 552.4, 840.8)      
       return new Promise((done) => card.toBlob(done))
     },
     test: { now, step, paintPicture, during, showFinished }, // only used to check frames

@@ -140,7 +140,7 @@ export default function Home({
         <span>
           {avoid.length > 0 ? `Avoiding ${avoid.join(', ').toLowerCase()}` : 'Any allergies?'}
         </span>
-        <strong>Change</strong>
+        <strong>{avoid.length > 0 ? 'Change' : 'Add'}</strong>
       </button>
 
       {/* One row you can swipe, so the drinks start higher up */}
