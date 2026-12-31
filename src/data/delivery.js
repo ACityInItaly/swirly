@@ -29,6 +29,11 @@ export const pickupTimes = [
   { name: 'In an hour', minutes: 60 },
 ]
 
+// Works out the time on the clock as soon as they choose, so it can't change later
+export function pickupAt(time) {
+  return { ...time, at: Date.now() + time.minutes * 60000 }
+}
+
 export const handovers = [
   'Call me',
   'Meet me outside',

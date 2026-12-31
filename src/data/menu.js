@@ -19,7 +19,7 @@ const recipes = [
     },
   },
   {
-    name: 'Mocha & Midnight',
+    name: 'Midnight Heat',
     note: 'Dark chocolate mocha under a cloud of cream',
     price: 13500,
     type: 'Hot',
@@ -35,7 +35,7 @@ const recipes = [
     },
   },
   {
-    name: 'Caramel & Clouds',
+    name: 'Tasty Clouds',
     note: 'Iced caramel latte with cream and biscuit',
     price: 13900,
     type: 'Iced',
@@ -52,7 +52,7 @@ const recipes = [
     },
   },
   {
-    name: 'Matcha & Meadow',
+    name: 'Green Meadow',
     note: 'Strawberry, then milk, then matcha on top',
     price: 14200,
     type: 'Iced',

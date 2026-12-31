@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { bigPlaces, clock, distance, farthest, handovers, pickupTimes, quote } from '../data/delivery'
+import { bigPlaces, clock, distance, farthest, handovers, pickupAt, pickupTimes, quote } from '../data/delivery'
 import { naira } from '../data/prices'
 import { createMap, describePlace, findRoute, fromGps, isWater, shop } from '../map/map'
 import PlaceSearch from '../components/PlaceSearch'
@@ -32,7 +32,16 @@ function check(spot) {
   }
 }
 
-export default function Delivery({ way, setWay, before, giftFor, onBack, onNext }) {
+export default function Delivery({
+  way,
+  setWay,
+  before,
+  timeBefore,
+  total,
+  giftFor,
+  onBack,
+  onNext,
+}) {
   const canvas = useRef(null)
   const map = useRef(null)
   // Start where they had it sent last time, or near the shop
@@ -44,7 +53,7 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
   const [details, setDetails] = useState(
     before ?? { house: '', phone: '', nearby: '', handover: handovers[0] },
   )
-  const [pickup, setPickup] = useState(pickupTimes[0])
+  const [pickup, setPickup] = useState(() => timeBefore ?? pickupAt(pickupTimes[0]))
 
   const isDelivery = way === 'delivery'
   const { title, note, route, fee, big } = check(spot)
@@ -178,17 +187,21 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
                 <img src={shopPicture} alt="" />
                 <div>
                   <h1>Swirly, Yaba</h1>
-                  <p className="quiet">Commercial Avenue. Free.</p>
+                  <p className="quiet">
+                    Commercial Avenue. Free, and ready at {clock(0, pickup.at)}.
+                  </p>
                 </div>
               </div>
               <Choice
                 options={pickupTimes.map((time) => time.name)}
                 value={pickup.name}
-                onChange={(name) => setPickup(pickupTimes.find((time) => time.name === name))}
+                onChange={(name) =>
+                  setPickup(pickupAt(pickupTimes.find((time) => time.name === name)))
+                }
               />
               <button className="main-button row" onClick={finish}>
                 <span>Go to payment</span>
-                <span>{clock(pickup.minutes)}</span>
+                <span>{naira(total)}</span>
               </button>
             </>
           )}
@@ -203,7 +216,9 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
         >
           <div className="spot">
             <h1>{title}</h1>
-            <p className="quiet">{note}</p>
+            <p className="quiet">
+              {note} Delivery is {naira(fee)}.
+            </p>
           </div>
 
           {giftFor && (
@@ -254,7 +269,7 @@ export default function Delivery({ way, setWay, before, giftFor, onBack, onNext 
 
           <button className="main-button row" disabled={(!big && !details.house.trim()) || !isPhone}>
             <span>Go to payment</span>
-            <span>{naira(fee)}</span>
+            <span>{naira(total + fee)}</span>
           </button>
         </form>
       )}

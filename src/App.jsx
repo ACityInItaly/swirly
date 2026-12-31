@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { menu } from './data/menu'
-import { quote } from './data/delivery'
+import { kitchen, quote } from './data/delivery'
 import { packBoxes } from './data/pastries'
-import { countPastries } from './data/prices'
+import { bagTotal, countPastries } from './data/prices'
 import { newCode, rightNow } from './data/rider'
 import { load, save } from './data/saved'
 import Allergies from './screens/Allergies'
@@ -18,6 +18,8 @@ import Pay from './screens/Pay'
 import Ready from './screens/Ready'
 import Welcome from './screens/Welcome'
 
+const emptyGift = { to: '', from: '', note: '', avoid: [], drink: null, pastry: null }
+
 export default function App() {
   // What was here before the last refresh
   const [saved] = useState(load)
@@ -32,6 +34,7 @@ export default function App() {
   const [hasAnswered, setHasAnswered] = useState(saved.hasAnswered ?? false)
   const [drink, setDrink] = useState(menu[0])
   const [gift, setGift] = useState(null)
+  const [draft, setDraft] = useState(emptyGift) // a gift they're still filling in
   const [bag, setBag] = useState(saved.bag)
   const [pastryCount, setPastryCount] = useState(saved.pastryCount ?? {})
   const [making, setMaking] = useState(0)
@@ -47,8 +50,8 @@ export default function App() {
   const everyPastry = countPastries(bag, pastryCount)
   const boxes = packBoxes(everyPastry)
 
-  // Only worth offering when there's more than one thing to watch
-  const skipAll = bag.length + boxes.length > 1 ? finishMaking : null
+  // Only worth offering when there's more than one drink to watch
+  const skipAll = bag.length > 1 ? finishMaking : null
 
   // The strip behind the phone's clock takes the colour of the screen under it
   let edge = 'var(--milk)'
@@ -109,6 +112,7 @@ export default function App() {
 
     if (same) changeDrink(same.id, quantity)
     else setBag([...bag, { id: Date.now(), drink, choices, quantity, gift }])
+    if (gift) setDraft(emptyGift)
     go('bag')
   }
 
@@ -129,6 +133,8 @@ export default function App() {
       ride: isDelivery ? quote(place.metres).ride : null,
       code: newCode(),
       leftAt: rightNow(),
+      // The time they picked, unless paying took so long that we need a bit more
+      readyAt: isDelivery ? null : Math.max(pickup.at, rightNow() + kitchen * 60000),
     })
     setMaking(0)
     setPacking(0)
@@ -189,7 +195,7 @@ export default function App() {
         drink={drink}
         avoid={gift ? gift.avoid : avoid}
         gift={gift}
-        onBack={() => go('home')}
+        onBack={() => go(gift ? 'gift' : 'home')}
         onAdd={addToBag}
       />
     )
@@ -197,7 +203,12 @@ export default function App() {
 
   if (screen === 'gift') {
     return (
-      <Gift onBack={() => go('home')} onNext={(newGift, chosen) => openDrink(chosen, newGift)} />
+     <Gift
+        draft={draft}
+        setDraft={setDraft}
+        onBack={() => go('home')}
+        onNext={(newGift, chosen) => openDrink(chosen, newGift)}
+      />
     )
   }
 
@@ -221,6 +232,8 @@ export default function App() {
         way={way}
         setWay={setWay}
         before={place}
+        timeBefore={pickup}
+        total={bagTotal(bag, pastryCount).total}
         giftFor={bag.find((item) => item.gift)?.gift.to}
         onBack={() => go('bag')}
         onNext={goToPay}

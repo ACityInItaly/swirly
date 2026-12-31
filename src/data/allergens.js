@@ -21,10 +21,11 @@ export const contains = {
   // Pastries
   'Cinnamon swirl': ['Gluten', 'Dairy', 'Eggs'],
   'Butter croissant': ['Gluten', 'Dairy', 'Eggs'],
-  'Meat pie': ['Gluten', 'Eggs'],
+  'Meat pie': ['Gluten', 'Dairy', 'Eggs'],
   'Chocolate doughnut': ['Gluten', 'Dairy', 'Eggs', 'Soy'],
   'Blueberry muffin': ['Gluten', 'Dairy', 'Eggs'],
   'Choc chip cookies': ['Gluten', 'Dairy', 'Eggs', 'Soy'],
+  'Rice puff bar': ['Gluten', 'Dairy'], // butter, and barley malt in the rice puffs
 }
 
 // Both of these take one name, or a list of names

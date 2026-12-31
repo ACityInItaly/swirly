@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { takePicture } from '../pour/pour'
+import { clock } from '../data/delivery'
 import { labelOf } from '../data/options'
 import { pastries } from '../data/pastries'
 import { naira } from '../data/prices'
@@ -13,6 +14,7 @@ export default function Ready({ bag, pastryCount, boxes, order, onDone }) {
   // A photo of each drink, exactly the way it was ordered
   const [photos, setPhotos] = useState({})
   const [beans, setBeans] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
   const chosenPastries = pastries.filter((pastry) => pastryCount[pastry.name] > 0)
 
   useEffect(() => {
@@ -33,6 +35,12 @@ export default function Ready({ bag, pastryCount, boxes, order, onDone }) {
     }
   }, [bag])
 
+  // Look at the clock now and then, so it knows when the time has come
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000)
+    return () => clearInterval(timer)
+  }, [])
+
   // One line of text for the whole order: "2 Latte & Love, 1 Meat pie"
   const items = [
     ...bag.map((item) => `${item.quantity} ${item.drink.name}`),
@@ -43,9 +51,11 @@ export default function Ready({ bag, pastryCount, boxes, order, onDone }) {
   const isOneRow = bag.length <= 1
 
   const isDelivered = Boolean(order.place)
+  const isWaiting = now < order.readyAt // they picked a later time
 
   let title = 'Your order is ready'
   if (bag.length === 1) title = bag[0].drink.type === 'Hot' ? 'Hot off the bar' : 'Iced and ready'
+  if (isWaiting) title = `Ready at ${clock(0, order.readyAt)}`
 
   if (isDelivered) title = 'Enjoy it'
 
@@ -100,7 +110,7 @@ export default function Ready({ bag, pastryCount, boxes, order, onDone }) {
         ) : (
           <>
             <p className="quiet">
-              Waiting for you at Swirly, Yaba.
+              {isWaiting ? 'Pick it up at Swirly, Yaba.' : 'Waiting for you at Swirly, Yaba.'}
               {order.method === 'Cash' ? ` ${naira(order.total)} to pay.` : ' It’s all paid for.'}
             </p>
             {bag.map((item) => item.gift && <GiftCard key={item.id} item={item} order={order} />)}

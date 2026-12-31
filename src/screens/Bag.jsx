@@ -9,16 +9,13 @@ import "./Bag.css";
 // The parts of a drink that aren't safe. A gift goes by what the other person can't have.
 function unsafeParts({ choices, gift }, avoid) {
   const { milk, syrup, topping } = choices;
-  return [milk, syrup, ...topping].filter(
-    (part) => !isSafe(part, gift ? gift.avoid : avoid),
-  );
+  const parts = [milk, syrup, ...topping, gift?.pastry]
+  return parts.filter((part) => !isSafe(part, gift ? gift.avoid : avoid));
 }
 
 function describe({ drink, choices, gift }) {
   const words = `${choices.size}, ${listIngredients(drink, choices)}`;
-  return gift
-    ? `${drink.name} and ${gift.pastry.toLowerCase()}. ${words}`
-    : words;
+  return gift?.pastry ? `${drink.name} and ${gift.pastry.toLowerCase()}. ${words}` : words;
 }
 
 export default function Bag({
@@ -59,6 +56,8 @@ export default function Bag({
       {bag.map((item) => (
         <BagItem
           key={item.id}
+          drink={item.drink}
+          choices={item.choices}
           product={
             item.gift
               ? { ...item.drink, name: `Gift for ${item.gift.to}` }

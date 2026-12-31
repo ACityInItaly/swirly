@@ -35,7 +35,7 @@ export function drinkPrice(drink, choices) {
   return drink.price + addUp(choices) - addUp(drink.usual)
 }
 
-// One line in the bag. A gift has a pastry in it too (gifts come in lesson 21).
+// One line in the bag. A gift can have a pastry in it too.
 export function itemPrice({ drink, choices, gift }) {
   const pastry = pastries.find(({ name }) => name === gift?.pastry)
   return drinkPrice(drink, choices) + (pastry?.price ?? 0)
@@ -45,7 +45,7 @@ export function itemPrice({ drink, choices, gift }) {
 export function countPastries(bag, pastryCount) {
   const counts = { ...pastryCount }
   for (const { gift, quantity } of bag) {
-    if (gift) counts[gift.pastry] = (counts[gift.pastry] ?? 0) + quantity
+  if (gift?.pastry) counts[gift.pastry] = (counts[gift.pastry] ?? 0) + quantity
   }
   return counts
 }

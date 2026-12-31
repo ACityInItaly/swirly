@@ -104,9 +104,7 @@ export default function Pay({ bag, pastryCount, place, pickup, onBack, onPaid })
         <img src={place ? house : shopPicture} alt="" />
         <span>
           <strong>{place ? addressOf(place) : 'Swirly, Yaba'}</strong>
-          {place
-            ? `Arrives about ${clock(trip.minutes)}`
-            : `Pick up about ${clock(pickup.minutes)}`}
+          {place ? `Arrives about ${clock(trip.minutes)}` : `Pick up about ${clock(0, pickup.at)}`}
         </span>
         <strong>Change</strong>
       </button>
@@ -133,7 +131,7 @@ export default function Pay({ bag, pastryCount, place, pickup, onBack, onPaid })
           <p key={item.id} className="row">
             <span>
               {item.quantity} {item.drink.name}
-              {item.gift && ` and ${item.gift.pastry.toLowerCase()}`}
+              {item.gift?.pastry && ` and ${item.gift.pastry.toLowerCase()}`}
             </span>
             <span>{naira(itemPrice(item) * item.quantity)}</span>
           </p>

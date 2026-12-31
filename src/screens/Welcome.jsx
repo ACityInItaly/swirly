@@ -21,7 +21,7 @@ export default function Welcome({ onStart }) {
       </div>
 
       <div className="welcome-panel">
-        <h2>Order ahead, or have it brought to you.</h2>
+        <h2>Skip the queue, or get your coffee delivered.</h2>
         <button className="main-button" onClick={onStart}>
           Start an order
         </button>

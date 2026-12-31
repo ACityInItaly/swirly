@@ -89,8 +89,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px 8px 8px;
-  border-radius: 30px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 36px;
   background: var(--oat);
 }
 
@@ -114,13 +114,26 @@
   line-height: 1.25;
 }
 
-.cash {
-  padding: 8px 14px;
-  border-radius: 18px;
-  background: var(--latte);
-  font-size: 14px;
-  font-weight: 700;
+.rider span {
+  white-space: nowrap;
 }
+
+.call {
+  padding: 13px 18px;
+  border-radius: 23px;
+  background: var(--espresso);
+  color: var(--milk);
+  font-weight: 700;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.cash {
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--latte);
+  font-weight: 700;
+  text-align: center;
 
 .told {
   padding: 0 8px;
@@ -137,4 +150,5 @@
 
 .on-the-way .gift-card {
   margin-top: 6px;
+}
 }

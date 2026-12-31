@@ -73,7 +73,7 @@ export default function Customise({ drink, avoid, gift, onBack, onAdd }) {
     <main className="customise" style={{ background: drink.color }}>
       <div className="picture">
         <button className="round-button" onClick={onBack}>
-          <img src={back} alt="Back to menu" />
+          <img src={back} alt="Back" />
         </button>
         <canvas ref={canvas} />
       </div>

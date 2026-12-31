@@ -6,6 +6,7 @@ import { pastries } from '../data/pastries'
 import { backdrop } from '../data/pictures'
 import { bagTotal, drinkPrice, naira } from '../data/prices'
 import Choice from '../components/Choice'
+import DrinkPhoto from '../components/DrinkPhoto'
 import Quantity from '../components/Quantity'
 import logo from '../assets/logo.svg'
 import bagIcon from '../assets/bag.svg'
@@ -21,7 +22,7 @@ function DrinkGrid({ drinks, avoid, onOpenDrink }) {
     <div className="menu">
       {drinks.map((drink) => (
         <button key={drink.name} className="card" onClick={() => onOpenDrink(drink)}>
-          <img src={drink.image} alt="" style={backdrop(drink)} />
+          <DrinkPhoto drink={drink} choices={safeUsual(drink, avoid)} style={backdrop(drink)} />
           <span className="card-name">{drink.name}</span>
           <span className="card-note">
             {drink.kind === 'recipe' ? listIngredients(drink, safeUsual(drink, avoid)) : drink.note}
@@ -76,6 +77,8 @@ export default function Home({
   const recipes = drinks.filter((drink) => drink.kind === 'recipe')
   const plain = drinks.filter((drink) => drink.kind === 'plain')
 
+  const canHavePastry = pastries.some((pastry) => isSafe(pastry.name, avoid))
+
   // The ones they can have come first
   const shelf = [
     ...pastries.filter((pastry) => isSafe(pastry.name, avoid)),
@@ -119,14 +122,16 @@ export default function Home({
           <img className="banner-cup" src={favourite.image} alt="" />
         </button>
 
-        <div className="offer deal">
-          <img className="banner-cup" src={favourite.image} alt="" />
-          <img className="offer-pastry" src={pastries[0].image} alt="" />
-          <p>
-            <strong>20% off</strong>
-            your favourite brew when you get a pastry
-          </p>
-        </div>
+        {canHavePastry && (
+          <div className="offer deal">
+            <img className="banner-cup" src={favourite.image} alt="" />
+            <img className="offer-pastry" src={pastries[0].image} alt="" />
+            <p>
+              <strong>20% off</strong>
+              your favourite brew when you get a pastry
+            </p>
+          </div>
+        )}
 
         <button className="offer gift-banner" onClick={onGift}>
           <img className="banner-cup" src={favourite.image} alt="" />
@@ -157,7 +162,11 @@ export default function Home({
         <>
           <div className="section">
             <h3>Pastries</h3>
-            <p className="quiet">Get one and a brew is 20% off.</p>
+            <p className="quiet">
+              {canHavePastry
+                ? 'Get one and a brew is 20% off.'
+                : 'Sorry, they all have something you’re avoiding.'}
+            </p>
           </div>
           <div className="shelf">{shelf}</div>
         </>

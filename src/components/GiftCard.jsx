@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { takePicture } from '../pour/pour'
+import { clock } from '../data/delivery'
 import { labelOf } from '../data/options'
 import './GiftCard.css'
 
@@ -22,11 +23,11 @@ export default function GiftCard({ item, order }) {
 
   const text = [
     `Hi ${gift.to}! ${gift.from} got you something from Swirly.`,
-    `${drink.name}, with ${gift.pastry.toLowerCase()} on the side.`,
+    `${drink.name}, ${gift.pastry ? `with ${gift.pastry.toLowerCase()} on the side` : 'made just for you'}.`,
     gift.note && `"${gift.note}"`,
     order.place
       ? `It’s on its way to you now. Give the rider this code: ${order.code}.`
-      : `Show number ${order.number} at the counter in Yaba.`,
+      : `${order.readyAt ? `It’s ready at ${clock(0, order.readyAt)}. ` : ''}Show number ${order.number} at the counter in Yaba.`,
   ]
     .filter(Boolean)    
     .join(' ')

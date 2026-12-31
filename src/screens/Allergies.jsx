@@ -37,7 +37,7 @@ export default function Allergies({ before, onBack, onDone }) {
         <p className="quiet">
           {before.length > 0
             ? 'Tap to add one, or tap again to take it off.'
-            : "We'll grey out the drinks and pastries you can't have."}
+            : 'We’ll make your drinks without them, and grey out the pastries you can’t have.'}
         </p>
 
         <div className="allergens">
@@ -56,7 +56,7 @@ export default function Allergies({ before, onBack, onDone }) {
         {/* Taking one off is the risky part, so say it out loud */}
         {removed.length > 0 && (
           <p className="removed" role="status">
-            You took {listOf(removed)} off, so we’ll stop hiding it.
+            You took {listOf(removed)} off, so we’ll stop avoiding it.
           </p>
         )}
 

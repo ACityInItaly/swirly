@@ -1,6 +1,12 @@
 import face from '../assets/rider.webp'
 
-export const rider = { name: 'Tunde', bike: 'Blue bike, YAB 204 SW', image: face }
+export const rider = {
+  name: 'Tunde',
+  bike: 'Blue bike,',
+  plate: 'YAB 204 SW',
+  phone: '0000000000', // not a real number, so nobody gets a stranger's call
+  image: face,
+}
 
 // The ride is sped up so you can watch it. 1 is real life, 20 is twenty times faster.
 const speed = 20
