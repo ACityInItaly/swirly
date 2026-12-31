@@ -15,6 +15,7 @@ export default function Making({ item, number, total, onDone, onSkipAll }) {
 
   useEffect(() => {
     const newCup = createCup(canvas.current, { ...item, label: labelOf(item), empty: true })
+    cup.current = newCup
     let open = true
 
     async function makeDrink() {

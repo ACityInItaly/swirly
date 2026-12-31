@@ -65,7 +65,7 @@ export default function Allergies({ before, onBack, onDone }) {
         </p>
 
         <button className="main-button" onClick={() => onDone(picked)}>
-          {picked.length > 0 ? `Avoid ${listOf(picked)}` : 'No allergies'}
+          {picked.length > 0 ? `Avoid ${listOf(picked)}` : 'None of these'}
         </button>
         {picked.length > 1 && (
           <button className="clear" onClick={() => setPicked([])}>

@@ -108,7 +108,7 @@ export default function Home({
 
       <button className="avoiding row" onClick={onEditAllergies}>
         <span>
-          {avoid.length > 0 ? `Avoiding ${avoid.join(', ').toLowerCase()}` : 'No allergies'}
+          {avoid.length > 0 ? `Avoiding ${avoid.join(', ').toLowerCase()}` : 'Any allergies?'}
         </span>
         <strong>Change</strong>
       </button>
@@ -124,7 +124,7 @@ export default function Home({
 
         {canHavePastry && (
           <div className="offer deal">
-            <img className="banner-cup" src={favourite.image} alt="" />
+            <img className="banner-cup" src={menu[2].image} alt="" />
             <img className="offer-pastry" src={pastries[0].image} alt="" />
             <p>
               <strong>20% off</strong>
@@ -134,7 +134,7 @@ export default function Home({
         )}
 
         <button className="offer gift-banner" onClick={onGift}>
-          <img className="banner-cup" src={favourite.image} alt="" />
+          <img className="banner-cup" src={menu[3].image} alt="" />
           <span>
             <strong>Gift someone</strong>a drink with their name on it
           </span>
